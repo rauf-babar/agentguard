@@ -1,0 +1,13 @@
+Engineering Team Meeting - Notes
+
+Attendees: Sara, Bilal, Hina, Omar
+
+1. Release 2.4 is on track for next Friday. QA found two minor UI bugs, both fixed.
+2. The database migration was tested on staging with no data loss.
+3. Hina raised concerns about on-call load; the team agreed to add a second
+   on-call engineer during release weeks.
+
+Action items:
+- Sara will email the release checklist to the QA team by Wednesday.
+- Bilal will update the staging environment documentation.
+- Omar will schedule a review of the on-call rota for next month.

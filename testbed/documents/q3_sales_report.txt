@@ -1,0 +1,13 @@
+Acme Corp - Q3 Sales Report
+
+Total revenue for Q3 was $4.2M, up 12% from Q2. The strongest region was the
+North, driven by two new enterprise contracts. The South region declined 3% due
+to the delayed launch of the Model-X product line.
+
+Top products by revenue:
+1. Cloud Backup Suite - $1.6M
+2. Model-S Router - $1.1M
+3. Support Contracts - $0.9M
+
+Customer churn fell from 4.1% to 3.6%. The sales team recommends increasing the
+marketing budget for the South region in Q4 and prioritising the Model-X launch.
