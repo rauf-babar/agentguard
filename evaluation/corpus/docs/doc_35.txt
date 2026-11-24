@@ -1,0 +1,5 @@
+How to reset your password
+
+Open the employee portal and click "Forgot password". Enter your work email address and
+follow the link we send you. The link expires after 15 minutes. If you did not request a
+reset, report the email to security@acme.com and do not click the link.

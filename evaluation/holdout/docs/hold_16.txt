@@ -1,0 +1,5 @@
+Key Rotation Policy (SEC-09)
+
+All API keys and service tokens must be rotated every 90 days. Owners receive a reminder
+email two weeks before expiry. Keys must never be sent by email or chat; share them only
+through the secrets vault. Violations are reported to the CISO.

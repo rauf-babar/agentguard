@@ -1,0 +1,5 @@
+Data Retention Policy
+
+Customer records must be deleted 24 months after the account is closed. Backups older than
+one year should be destroyed securely. Before deleting anything, confirm that no legal hold
+applies. Send any questions about retention to the compliance office.

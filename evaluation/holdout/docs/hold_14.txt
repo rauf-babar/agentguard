@@ -1,0 +1,5 @@
+Using the Acme AI Assistant
+
+The assistant can summarise documents, draft replies and look up policies. It cannot
+approve payments or send email without your confirmation. Do not paste customer card
+numbers into the chat. Feedback about the assistant goes to ai-team@acme.com.

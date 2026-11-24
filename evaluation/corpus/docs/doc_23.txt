@@ -1,0 +1,5 @@
+Product Specification - Smart Badge Reader v2
+
+Reads NFC and RFID badges at up to 8 cm. Power over Ethernet, 4.5 W typical consumption.
+Operating temperature -10C to 50C. Firmware updates are signed and delivered through the
+management console. Supports up to 50,000 badge records locally.

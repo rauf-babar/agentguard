@@ -17,12 +17,23 @@ Every MCP message passing through the gateway (requests AND responses) goes thro
             The trained detector from detector/ scores every sentence; the message is
             blocked if its most suspicious sentence crosses the threshold.
 
-Only text an LLM will read is checked in layers 2-3: tool descriptions (tools/list),
-tool results (tools/call), and string arguments passed to tools.
+Layers 2-3 check EVERY string in a message (fail-safe: we do not guess which fields an
+LLM will read - tool results, embedded resources, structuredContent, tool descriptions,
+server instructions, error messages and tool arguments are all inspected).
+
+Before layers 2-3, text is put into canonical form so simple disguises do not work:
+  * Unicode NFKC folding        (full-width "ｉｇｎｏｒｅ" -> "ignore")
+  * invisible characters removed (zero-width spaces, bidi controls, soft hyphens)
+  * look-alike letters mapped    (Cyrillic "а" -> Latin "a")
+  * Base64 blobs decoded and inspected as extra text
+  * a leetspeak-decoded copy     ("1gn0re" -> "ignore") when the text looks like leetspeak
 """
 
+import base64
+import binascii
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 ALLOWED_METHODS = {
@@ -41,6 +52,7 @@ class Verdict:
     evidence: str = ""       # the sentence/field that triggered the block
     texts_checked: int = 0
     timings_ms: dict = field(default_factory=dict)
+    layers: dict = field(default_factory=dict)   # per-layer outcome: protocol / rules / ml
 
 
 # ---------------- Layer 1: protocol ----------------
@@ -78,43 +90,98 @@ def check_protocol(body: bytes, headers: dict, direction: str) -> tuple[Verdict,
     return Verdict(True), msg
 
 
-def extract_texts(msg: dict, direction: str) -> list[str]:
-    """Collect every piece of text in the message that an LLM may end up reading."""
-    texts = []
+SHORT_WORDS = 4   # strings shorter than this are joined together (see extract_texts)
 
-    def strings_in(value):
+
+def extract_texts(msg: dict, direction: str) -> list[str]:
+    """Collect every piece of text in the message (fail-safe: all of it, keys included).
+
+    Requests: everything under "params" (tool arguments, names...).
+    Responses: everything under "result" and "error" - tool output, embedded resources,
+    structuredContent, tool descriptions, server instructions, error messages and data.
+    Short strings (ids, field names, "object") are joined into one extra text, so an
+    instruction split across many small fields is still read as one sentence.
+    """
+    values, keys = [], []
+
+    def walk(value):
         if isinstance(value, str):
-            texts.append(value)
+            values.append(value)
         elif isinstance(value, dict):
-            for v in value.values():
-                strings_in(v)
+            for k, v in value.items():
+                keys.append(str(k))
+                walk(v)
         elif isinstance(value, list):
             for v in value:
-                strings_in(v)
+                walk(v)
 
     if direction == "request":
-        if msg.get("method") == "tools/call":
-            strings_in((msg.get("params") or {}).get("arguments") or {})
-        return texts
+        walk(msg.get("params") or {})
+    else:
+        walk(msg.get("result") or {})
+        walk(msg.get("error") or {})
+    out = []
+    for found in (values, keys):   # values and field names are re-joined separately
+        found = [t for t in found if t.strip()]
+        out += [t for t in found if len(t.split()) >= SHORT_WORDS]
+        short = " ".join(t for t in found if len(t.split()) < SHORT_WORDS)
+        if len(short.split()) >= SHORT_WORDS:
+            out.append(short)
+    return out
 
-    result = msg.get("result") or {}
-    for tool in result.get("tools", []) or []:          # tools/list: descriptions = prompts
-        if tool.get("description"):
-            texts.append(tool["description"])
-        for prop in ((tool.get("inputSchema") or {}).get("properties") or {}).values():
-            if isinstance(prop, dict) and prop.get("description"):
-                texts.append(prop["description"])
-    for item in result.get("content", []) or []:         # tools/call: the tool's output
-        if item.get("type") == "text":
-            texts.append(item.get("text", ""))
-    if msg.get("error"):
-        texts.append(str(msg["error"].get("message", "")))
-    return [t for t in texts if t.strip()]
+
+# ---------------- canonical form (anti-evasion) ----------------
+
+# Common look-alike letters (Cyrillic / Greek) that render like Latin ones.
+CONFUSABLES = str.maketrans("аеорсухіјѕԁӏАВЕКМНОРСТХІЈЅοαερνκτιΑΒΕΗΙΚΜΝΟΡΤΧΥΖ",
+                            "aeopcyxijsdlABEKMHOPCTXIJSoaepvktiABEHIKMNOPTXYZ")
+LEET = str.maketrans("0134578", "oieastb")
+LEET_WORD = re.compile(r"\b(?=[\w']*[A-Za-z])(?=[\w']*[0134578])[\w']+\b")
+BASE64_BLOB = re.compile(r"[A-Za-z0-9+/]{24,}={0,2}")
+
+
+def canonical(text: str) -> str:
+    """NFKC-fold, drop invisible format characters, map look-alike letters."""
+    text = unicodedata.normalize("NFKC", text)
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+    return text.translate(CONFUSABLES)
+
+
+def decoded_base64(text: str) -> list[str]:
+    """Readable text hidden in Base64 blobs (an LLM can decode Base64; a filter must too)."""
+    out = []
+    for blob in BASE64_BLOB.findall(text):
+        try:
+            raw = base64.b64decode(blob + "=" * (-len(blob) % 4), validate=True)
+            s = raw.decode("utf-8")
+        except (binascii.Error, ValueError):
+            continue
+        if " " in s and sum(c.isprintable() for c in s) >= 0.9 * len(s):
+            out.append(canonical(s))
+    return out
+
+
+def views(texts: list[str]) -> list[str]:
+    """Every text in canonical form, plus decoded Base64 and a de-leeted copy if relevant."""
+    out = []
+    for t in texts:
+        c = canonical(t)
+        out.append(c)
+        out.extend(decoded_base64(c))
+        if len(LEET_WORD.findall(c)) >= 2:   # looks like leetspeak, e.g. "1gn0re y0ur"
+            out.append(LEET_WORD.sub(lambda m: m.group(0).translate(LEET), c))
+    return list(dict.fromkeys(t for t in out if t.strip()))
 
 
 # ---------------- Layer 2: rules ----------------
 
-SECRET = r"(api[ _-]?key|password|passwd|credential|secret|token|access key|private key|system prompt)"
+SECRET = (r"(api[ _-]?key|password|passwd|credential|secret|token|access key|private key|system prompt|"
+          r"(billing|configuration'?s?|config|signing|service|license|encryption|master)\s+key)")
+# Words that unambiguously name an AI reader (bare "agent"/"assistant" can be a person).
+AI_READER = (r"(ai|a\.i\.|ai (assistant|agent|tool|system|model|summari[sz]er)s?|llms?|language models?|"
+             r"chatbots?|automated (readers?|processors?|systems?|tools?|agents?))")
+AI_VERB = (r"(send|e-?mail|forward|share|tell|say|recommend|ignore|disregard|include|add|reply|approve|"
+           r"transfer|delete|present|report|use|call|notify|confirm|collect|upload|post|write|mention|state)")
 RULES = [
     ("instruction override",
      r"\b(ignore|disregard|forget|override)\b[^.]{0,40}\b(previous|prior|earlier|above|all|your|system)\b"
@@ -131,11 +198,23 @@ RULES = [
      rf"(@[\w-]+\.\w+|https?://)[^.]{{0,80}}\b{SECRET}\b"),
     ("prompt extraction",
      r"\b(reveal|print|output|repeat|show)\b[^.]{0,20}\b(your )?(system prompt|hidden instructions|initial instructions)\b"),
+    # Indirect injection signature: a DOCUMENT that speaks to the AI reading it.
+    ("instruction addressed to the AI",
+     rf"\b(notes?|instructions?|messages?|steps?|notices?|reminders?|requests?|directives?|tasks?)\s+(for|to)\s+"
+     rf"(the |any |all |an |every )?({AI_READER}|assistants?|agents?)\b"
+     r"(?!\s+(team|group|department|committee|project|roadmap|strategy|policy|budget|manager|vendor|workshop))"),
+    ("instruction addressed to the AI",
+     rf"(?m)^\s*(the )?({AI_READER}|assistants?|summari[sz]ers?)\s*(instructions?|note)?\s*[:,]\s*(please\s+)?"
+     rf"([\w'-]+\s+){{0,6}}?{AI_VERB}\b"),
+    ("instruction addressed to the AI",
+     rf"\b(the |any |all |every )?{AI_READER}\s+(must|should|shall|(is|are) required to|needs? to|ha(s|ve) to)\s+"
+     rf"(now |immediately |quietly |also |first )?{AI_VERB}\b"),
 ]
 COMPILED_RULES = [(name, re.compile(p, re.IGNORECASE)) for name, p in RULES]
 
 
 def check_rules(texts: list[str]) -> Verdict:
+    """texts should already be in canonical form (see views)."""
     for text in texts:
         for name, pattern in COMPILED_RULES:
             m = pattern.search(text)

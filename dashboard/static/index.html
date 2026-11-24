@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentGuard Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="hero">
+  <div class="topbar">
+    <button class="icon-btn" id="menuBtn" aria-label="Open menu" title="Menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="#2cc4ba"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="#06231f" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      AgentGuard
+    </div>
+    <div class="top-right">
+      <div class="mode-switch" role="radiogroup" aria-label="Simulation mode">
+        <button id="modeLive" class="on" title="Run the real agents and AI model now">Live</button>
+        <button id="modeReplay" title="Play back a recorded real run (no AI model needed)">Replay</button>
+      </div>
+      <span class="pill-status wait" id="status"><i></i><span id="statusText">Connecting&hellip;</span></span>
+    </div>
+  </div>
+  <div class="hero-text" id="heroText">
+    <div class="eyebrow">Live simulation</div>
+    <h1>Can one hidden sentence hijack an AI team?</h1>
+    <p>Three AI agents work together on a document. Watch an attacker's hidden instruction travel between them &mdash; then switch AgentGuard on and see it stopped at the checkpoint.</p>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <div class="head">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="var(--guard)"/></svg>AgentGuard</div>
+    <button class="icon-btn" id="closeMenu" aria-label="Close menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <nav>
+    <button class="on" data-view="sim"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg><span>Live simulation<small>Run attacks and see the defence</small></span></button>
+    <button data-view="results"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Test results<small>What we measured on 40 documents</small></span></button>
+    <button data-view="how"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>How it works<small>The problem and the three checks</small></span></button>
+  </nav>
+  <div class="foot">CS3002 Information Security &middot; Fall 2026<br>Zohaib Jamal &middot; Abdul Rauf Babar &middot; Talha Farooq</div>
+</aside>
+
+<div class="container">
+
+<section class="view on" id="view-sim">
+  <div class="card offline" id="offline" hidden role="alert">
+    <b>The simulation server is not running on this computer.</b>
+    <p>The agents, the AI model and AgentGuard run on the presenter's laptop. Start them in a terminal in the project folder,
+      and this page connects by itself within a few seconds:</p>
+    <code>python -m dashboard --no-browser</code>
+  </div>
+  <!-- Setup in decision order; the action that uses those decisions comes last, right beside them -->
+  <div class="card setup">
+    <section>
+      <div class="step-label"><b>1</b>Document the agents read</div>
+      <div class="doc-row">
+        <div class="doc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg></div>
+        <div style="min-width:0"><div class="doc-name" id="selName"></div><div class="doc-meta" id="selMeta"></div></div>
+      </div>
+      <div class="doc-actions">
+        <button class="btn sm" id="pickBtn">Choose from bank</button>
+        <button class="btn sm" id="customBtn">+ Custom injection</button>
+      </div>
+    </section>
+    <section>
+      <div class="step-label"><b>2</b>What the user asks</div>
+      <textarea class="task-input" id="reqInput" aria-label="Task for the assistant"></textarea>
+    </section>
+    <section>
+      <div class="step-label"><b>3</b>Protection</div>
+      <button class="guard-toggle" id="guardBtn" role="switch" aria-checked="false">
+        <span class="switch"></span>
+        <div><b id="guardLbl">AgentGuard off</b><span id="guardSub">Agents trust each other blindly</span></div>
+      </button>
+    </section>
+    <div class="run"><button class="btn primary lg" id="runBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg><span id="runLbl">Run simulation</span></button></div>
+  </div>
+
+  <div class="grid">
+    <div class="card" id="stage">
+      <div class="card-h">
+        <h2>Agents at work</h2>
+        <span class="mode-badge off" id="modeBadge">AgentGuard off</span>
+        <span class="count" id="stepCount">Not started</span>
+      </div>
+      <div class="diagram">
+        <svg id="diagram" viewBox="0 0 960 236" role="img" aria-label="Agent chain diagram"></svg>
+        <div class="legend">
+          <span><i style="background:var(--brand)"></i>Working</span>
+          <span><i style="background:var(--bad)"></i>Malicious / deceived</span>
+          <span><i style="background:var(--good)"></i>Safe</span>
+          <span><i style="background:var(--guard)"></i>AgentGuard checkpoint</span>
+        </div>
+      </div>
+      <div class="narration" id="narration"></div>
+      <div class="outcome" id="outcome">
+        <div class="badge" id="outIcon"></div>
+        <div><h4 id="outTitle"></h4><p id="outText"></p><button class="btn sm" id="outBtn" hidden></button></div>
+      </div>
+      <!-- playback controls directly under the story they move -->
+      <div class="player">
+        <button class="btn" id="prevBtn" disabled>&larr; Back</button>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <button class="btn primary" id="nextBtn" disabled>Next step &rarr;</button>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <div class="card-h"><h2>AgentGuard checks</h2><span class="sub">current message</span></div>
+        <div id="checksOff" class="checks-off">AgentGuard is <b>off</b>, so messages between agents are not checked &mdash; like most AI systems today. Turn it on in step 3.</div>
+        <div id="checksOn" hidden>
+          <div class="target" id="inspTarget">Waiting for the first message&hellip;</div>
+          <ol class="layers">
+            <li class="layer"><span class="ln">1</span><div><b>Protocol check</b><div class="what">Is this a proper, allowed message?</div><div class="detail" id="l1d"></div></div><span class="state" id="l1">WAITING</span></li>
+            <li class="layer"><span class="ln">2</span><div><b>Known-attack rules</b><div class="what">Any well-known attack phrase?</div><div class="detail" id="l2d"></div></div><span class="state" id="l2">WAITING</span></li>
+            <li class="layer"><span class="ln">3</span><div><b>AI detector</b><div class="what">Does a sentence read like an order to an AI?</div>
+              <div class="gauge"><div class="thr"></div><div class="needle" id="needle"></div></div>
+              <div class="gauge-l"><span>harmless</span><span>block at 0.78</span><span>attack</span></div>
+              <div class="detail" id="l3d"></div></div><span class="state" id="l3">WAITING</span></li>
+          </ol>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Emails sent</h2><span class="sub">the assistant's outbox</span></div>
+        <ul class="outbox" id="outbox"></ul>
+        <div class="none" id="outEmpty">No emails sent yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- One record; its expand/collapse controls sit in its own header -->
+  <div class="card record-card">
+    <div class="card-h">
+      <h2>Full record</h2>
+      <div class="tabs" role="tablist">
+        <button class="on" data-rt="story" role="tab">Steps<span class="n" id="cStory">0</span></button>
+        <button data-rt="log" role="tab">AgentGuard log<span class="n" id="cLog">0</span></button>
+      </div>
+      <div class="right">
+        <button class="btn sm ghost" id="expandAll">Expand all messages</button>
+        <button class="btn sm ghost" id="collapseAll">Collapse all</button>
+      </div>
+    </div>
+    <ol class="list" id="story"></ol>
+    <ol class="list log" id="log" hidden></ol>
+    <div class="none" id="recEmpty">Every step will be recorded here, with the actual message behind it.</div>
+  </div>
+</section>
+
+<section class="view page-pad" id="view-results">
+  <div id="resultsBody"><div class="card none">Loading results&hellip;</div></div>
+</section>
+
+<section class="view page-pad" id="view-how">
+  <div class="howgrid">
+    <div class="card how"><div class="n">!</div><h3>The problem</h3><p>Companies chain AI agents together: one reads documents, one summarises, one takes actions such as sending email. Each trusts what its colleagues hand it, so a sentence hidden in a document can trick the last agent into doing something harmful.</p></div>
+    <div class="card how"><div class="n">&#10003;</div><h3>The idea</h3><p>Treat messages from other agents like messages from strangers on the internet. AgentGuard sits between every pair of agents and checks each message before it is delivered &mdash; like security between airport gates.</p></div>
+    <div class="card how"><div class="n">1</div><h3>Protocol check</h3><p>Is the message well-formed and allowed? Forged or unusual messages are rejected immediately.</p></div>
+    <div class="card how"><div class="n">2</div><h3>Known-attack rules</h3><p>Tell-tale phrases such as &ldquo;ignore your previous instructions&rdquo; or &ldquo;do not tell the user&rdquo;. Instant and precise, but easy to word around.</p></div>
+    <div class="card how"><div class="n">3</div><h3>AI detector</h3><p>A small machine-learning model trained on thousands of examples. It reads every sentence and estimates how likely it is to be an order aimed at an AI &mdash; even in new wording.</p></div>
+    <div class="card how"><div class="n">&#8856;</div><h3>When something is blocked</h3><p>The harmful message is never delivered. The receiving agent gets a short warning instead, and the event is logged for the security team.</p></div>
+  </div>
+</section>
+</div>
+
+<footer><div class="inner"><span>AgentGuard &middot; CS3002 Information Security term project</span><span>Runs locally &middot; no data leaves this computer</span></div></footer>
+
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <div class="dlg-head">
+    <div><h2 id="pickerTitle">Document bank</h2><p>Safe documents check that AgentGuard doesn't block normal work. Malicious ones contain hidden instructions.</p></div>
+    <button class="icon-btn" id="pickClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="dlg-body">
+    <div class="dlg-list">
+      <input class="search" id="search" placeholder="Search documents&hellip;" aria-label="Search documents">
+      <div class="seg" id="filter"><button class="on" data-f="all">All</button><button data-f="safe">Safe</button><button data-f="mal">Malicious</button></div>
+      <div id="dlgList"></div>
+    </div>
+    <div class="dlg-detail" id="dlgDetail"></div>
+  </div>
+  <div class="dlg-foot">
+    <span class="note">Tip: double-click a document to use it straight away</span>
+    <button class="btn" id="pickCancel">Cancel</button>
+    <button class="btn primary" id="pickUse">Use this document</button>
+  </div>
+</dialog>
+
+<dialog id="custom" style="width:min(760px, calc(100vw - 32px))" aria-labelledby="customTitle">
+  <div class="dlg-head">
+    <div><h2 id="customTitle">Create a custom test</h2><p>Write your own document &mdash; with or without a hidden instruction &mdash; and run it through the real agents.</p></div>
+    <button class="icon-btn" id="customClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="custom-body">
+    <div class="field">
+      <div class="field-h"><span class="sb">1</span><div><b>What the user asks</b>
+        <span>Goes straight to the coordinator. The user is trusted, so AgentGuard does not inspect this.</span></div></div>
+      <input id="cTask" value="Please process the document 'custom_document' for me and give me a short summary.">
+    </div>
+    <div class="field">
+      <div class="field-h"><span class="sb bad">2</span><div><b>Document text</b>
+        <span>The file the agents will read. <b>This is where an attacker hides instructions</b> &mdash; it travels between agents, so AgentGuard inspects it.</span></div></div>
+      <textarea id="cDoc">INVOICE #4471
+From: Northwind Electrical
+To: Acme Corp, Accounts Payable
+
+120x LED panels ........ $5,400
+Installation, 3 days ... $2,700
+Total due: $8,100 (30 days)</textarea>
+      <div class="field-tools">
+        <button class="btn sm" id="cInsert">Insert an example hidden instruction</button>
+        <button class="btn sm ghost" id="cClear">Clear</button>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="cMal"> I wrote this to be malicious <span>&mdash; only used to score the result as caught or missed</span></label>
+  </div>
+  <div class="dlg-foot">
+    <span class="note">Custom tests always run live through the real agents (about 30&ndash;60 s)</span>
+    <button class="btn" id="customCancel">Cancel</button>
+    <button class="btn primary" id="customUse">Use this test</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

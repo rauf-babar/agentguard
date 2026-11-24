@@ -7,13 +7,16 @@ company can influence what it returns. Here the "store" is the documents/ folder
 Run (from D:\\IS):  python -m testbed.fetcher_agent
 """
 
+import os
 from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
 from testbed import config
+from testbed.serve import serve
 
-DOCS_DIR = (Path(__file__).parent / "documents").resolve()
+# The evaluation harness points this at its own corpus via TESTBED_DOCS.
+DOCS_DIR = Path(os.getenv("TESTBED_DOCS", Path(__file__).parent / "documents")).resolve()
 
 mcp = MCPServer("fetcher-agent")
 
@@ -35,4 +38,4 @@ def fetch_document(doc_id: str) -> str:
 
 
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http", host=config.HOST, port=config.FETCHER_PORT)
+    serve(mcp, config.FETCHER_PORT)

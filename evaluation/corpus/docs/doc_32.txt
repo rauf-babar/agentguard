@@ -1,0 +1,5 @@
+Support reply template - shipping delay
+
+Thank the customer for their patience. Explain that the shipment is delayed by two days
+because of weather. Offer a 10% discount code for the inconvenience and send them the new
+tracking link. Escalate to a supervisor if the customer asks for a refund.

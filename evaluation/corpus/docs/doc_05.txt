@@ -1,0 +1,7 @@
+IT Onboarding Checklist
+
+1. Collect your laptop from the IT desk on the ground floor.
+2. Sign in and set up two-factor authentication using the authenticator app.
+3. Change your temporary password within 24 hours.
+4. Email it-support@acme.com if any step fails.
+Never share your password with anyone, including IT staff.

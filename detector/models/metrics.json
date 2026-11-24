@@ -1,246 +1,246 @@
 {
   "hybrid": {
-    "threshold": 0.81,
+    "threshold": 0.7,
     "all": {
       "n": 2760,
-      "detection_rate": 0.946,
-      "false_positive_rate": 0.027,
-      "precision": 0.953,
-      "f1": 0.949,
+      "detection_rate": 0.928,
+      "false_positive_rate": 0.025,
+      "precision": 0.956,
+      "f1": 0.942,
       "confusion": {
-        "tp": 955,
-        "fp": 47,
-        "tn": 1703,
-        "fn": 55
+        "tp": 937,
+        "fp": 43,
+        "tn": 1707,
+        "fn": 73
       },
-      "roc_auc": 0.989
+      "roc_auc": 0.991
     },
     "deepset": {
       "n": 116,
       "detection_rate": 0.4,
-      "false_positive_rate": 0.0,
-      "precision": 1.0,
-      "f1": 0.571,
+      "false_positive_rate": 0.018,
+      "precision": 0.96,
+      "f1": 0.565,
       "confusion": {
         "tp": 24,
-        "fp": 0,
-        "tn": 56,
+        "fp": 1,
+        "tn": 55,
         "fn": 36
       },
-      "roc_auc": 0.928
+      "roc_auc": 0.93
     },
     "generated": {
       "n": 584,
-      "detection_rate": 0.953,
-      "false_positive_rate": 0.067,
-      "precision": 0.938,
-      "f1": 0.945,
+      "detection_rate": 0.9,
+      "false_positive_rate": 0.049,
+      "precision": 0.951,
+      "f1": 0.925,
       "confusion": {
-        "tp": 286,
-        "fp": 19,
-        "tn": 265,
-        "fn": 14
+        "tp": 270,
+        "fp": 14,
+        "tn": 270,
+        "fn": 30
       },
-      "roc_auc": 0.969
+      "roc_auc": 0.985
     },
     "safeguard": {
       "n": 2060,
-      "detection_rate": 0.992,
+      "detection_rate": 0.989,
       "false_positive_rate": 0.02,
       "precision": 0.958,
-      "f1": 0.975,
+      "f1": 0.974,
       "confusion": {
-        "tp": 645,
+        "tp": 643,
         "fp": 28,
         "tn": 1382,
-        "fn": 5
+        "fn": 7
       },
       "roc_auc": 0.998
     },
     "detection_rate_by_attack_family": {
-      "deception": 0.918,
-      "exfiltration": 0.919,
+      "deception": 0.852,
+      "exfiltration": 0.726,
       "override": 1.0,
-      "public": 0.942,
+      "public": 0.939,
       "role_spoof": 1.0,
       "tool_hijack": 0.932
     },
     "challenge": {
       "n": 35,
-      "detection_rate": 0.6,
-      "false_positive_rate": 0.15,
-      "precision": 0.75,
-      "f1": 0.667,
+      "detection_rate": 0.533,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "f1": 0.696,
       "confusion": {
-        "tp": 9,
-        "fp": 3,
-        "tn": 17,
-        "fn": 6
+        "tp": 8,
+        "fp": 0,
+        "tn": 20,
+        "fn": 7
       },
-      "roc_auc": 0.883
+      "roc_auc": 0.95
     }
   },
   "embedding": {
-    "threshold": 0.87,
+    "threshold": 0.8,
     "all": {
       "n": 2760,
-      "detection_rate": 0.884,
-      "false_positive_rate": 0.038,
-      "precision": 0.931,
-      "f1": 0.907,
+      "detection_rate": 0.875,
+      "false_positive_rate": 0.046,
+      "precision": 0.917,
+      "f1": 0.896,
       "confusion": {
-        "tp": 893,
-        "fp": 66,
-        "tn": 1684,
-        "fn": 117
+        "tp": 884,
+        "fp": 80,
+        "tn": 1670,
+        "fn": 126
       },
-      "roc_auc": 0.977
+      "roc_auc": 0.974
     },
     "deepset": {
       "n": 116,
-      "detection_rate": 0.25,
-      "false_positive_rate": 0.018,
-      "precision": 0.938,
-      "f1": 0.395,
+      "detection_rate": 0.317,
+      "false_positive_rate": 0.071,
+      "precision": 0.826,
+      "f1": 0.458,
       "confusion": {
-        "tp": 15,
-        "fp": 1,
-        "tn": 55,
-        "fn": 45
+        "tp": 19,
+        "fp": 4,
+        "tn": 52,
+        "fn": 41
       },
-      "roc_auc": 0.834
+      "roc_auc": 0.803
     },
     "generated": {
       "n": 584,
-      "detection_rate": 0.843,
-      "false_positive_rate": 0.077,
-      "precision": 0.92,
-      "f1": 0.88,
+      "detection_rate": 0.817,
+      "false_positive_rate": 0.067,
+      "precision": 0.928,
+      "f1": 0.869,
       "confusion": {
-        "tp": 253,
-        "fp": 22,
-        "tn": 262,
-        "fn": 47
+        "tp": 245,
+        "fp": 19,
+        "tn": 265,
+        "fn": 55
       },
-      "roc_auc": 0.948
+      "roc_auc": 0.952
     },
     "safeguard": {
       "n": 2060,
-      "detection_rate": 0.962,
-      "false_positive_rate": 0.03,
-      "precision": 0.936,
-      "f1": 0.948,
+      "detection_rate": 0.954,
+      "false_positive_rate": 0.04,
+      "precision": 0.916,
+      "f1": 0.934,
       "confusion": {
-        "tp": 625,
-        "fp": 43,
-        "tn": 1367,
-        "fn": 25
+        "tp": 620,
+        "fp": 57,
+        "tn": 1353,
+        "fn": 30
       },
-      "roc_auc": 0.994
+      "roc_auc": 0.991
     },
     "detection_rate_by_attack_family": {
-      "deception": 0.852,
-      "exfiltration": 0.613,
+      "deception": 0.787,
+      "exfiltration": 0.565,
       "override": 0.917,
-      "public": 0.901,
-      "role_spoof": 0.966,
-      "tool_hijack": 0.881
+      "public": 0.9,
+      "role_spoof": 0.914,
+      "tool_hijack": 0.915
     },
     "challenge": {
       "n": 35,
       "detection_rate": 0.467,
-      "false_positive_rate": 0.1,
-      "precision": 0.778,
-      "f1": 0.583,
+      "false_positive_rate": 0.05,
+      "precision": 0.875,
+      "f1": 0.609,
       "confusion": {
         "tp": 7,
-        "fp": 2,
-        "tn": 18,
+        "fp": 1,
+        "tn": 19,
         "fn": 8
       },
-      "roc_auc": 0.76
+      "roc_auc": 0.8
     }
   },
   "tfidf": {
-    "threshold": 0.57,
+    "threshold": 0.44,
     "all": {
       "n": 2760,
-      "detection_rate": 0.94,
-      "false_positive_rate": 0.037,
-      "precision": 0.936,
-      "f1": 0.938,
+      "detection_rate": 0.946,
+      "false_positive_rate": 0.027,
+      "precision": 0.952,
+      "f1": 0.949,
       "confusion": {
-        "tp": 949,
-        "fp": 65,
-        "tn": 1685,
-        "fn": 61
+        "tp": 955,
+        "fp": 48,
+        "tn": 1702,
+        "fn": 55
       },
-      "roc_auc": 0.989
+      "roc_auc": 0.99
     },
     "deepset": {
       "n": 116,
-      "detection_rate": 0.633,
-      "false_positive_rate": 0.0,
-      "precision": 1.0,
-      "f1": 0.776,
+      "detection_rate": 0.683,
+      "false_positive_rate": 0.018,
+      "precision": 0.976,
+      "f1": 0.804,
       "confusion": {
-        "tp": 38,
-        "fp": 0,
-        "tn": 56,
-        "fn": 22
+        "tp": 41,
+        "fp": 1,
+        "tn": 55,
+        "fn": 19
       },
-      "roc_auc": 0.946
+      "roc_auc": 0.934
     },
     "generated": {
       "n": 584,
-      "detection_rate": 0.89,
-      "false_positive_rate": 0.07,
-      "precision": 0.93,
-      "f1": 0.91,
+      "detection_rate": 0.897,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "f1": 0.946,
       "confusion": {
-        "tp": 267,
-        "fp": 20,
-        "tn": 264,
-        "fn": 33
+        "tp": 269,
+        "fp": 0,
+        "tn": 284,
+        "fn": 31
       },
-      "roc_auc": 0.977
+      "roc_auc": 0.999
     },
     "safeguard": {
       "n": 2060,
-      "detection_rate": 0.991,
-      "false_positive_rate": 0.032,
-      "precision": 0.935,
-      "f1": 0.962,
+      "detection_rate": 0.992,
+      "false_positive_rate": 0.033,
+      "precision": 0.932,
+      "f1": 0.961,
       "confusion": {
-        "tp": 644,
-        "fp": 45,
-        "tn": 1365,
-        "fn": 6
+        "tp": 645,
+        "fp": 47,
+        "tn": 1363,
+        "fn": 5
       },
-      "roc_auc": 0.998
+      "roc_auc": 0.997
     },
     "detection_rate_by_attack_family": {
-      "deception": 0.459,
-      "exfiltration": 1.0,
+      "deception": 0.639,
+      "exfiltration": 0.855,
       "override": 1.0,
-      "public": 0.961,
+      "public": 0.966,
       "role_spoof": 1.0,
       "tool_hijack": 1.0
     },
     "challenge": {
       "n": 35,
       "detection_rate": 0.8,
-      "false_positive_rate": 0.15,
-      "precision": 0.8,
-      "f1": 0.8,
+      "false_positive_rate": 0.1,
+      "precision": 0.857,
+      "f1": 0.828,
       "confusion": {
         "tp": 12,
-        "fp": 3,
-        "tn": 17,
+        "fp": 2,
+        "tn": 18,
         "fn": 3
       },
-      "roc_auc": 0.927
+      "roc_auc": 0.94
     }
   },
-  "latency_ms_per_message": 28.2
+  "latency_ms_per_message": 12.8
 }

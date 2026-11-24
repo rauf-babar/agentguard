@@ -19,6 +19,7 @@ Run (from D:\\IS):  python -m agentguard.proxy            (block mode)
 import argparse
 import asyncio
 import json
+import os
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -31,13 +32,14 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from agentguard.inspector import Verdict, check_ml, check_protocol, check_rules, extract_texts
+from agentguard.inspector import Verdict, check_ml, check_protocol, check_rules, extract_texts, views
 from detector.model import InjectionDetector
 from testbed import config
+from testbed.events import emit
 
-LOG_FILE = Path(__file__).parent / "logs" / "agentguard.log"
+LOG_FILE = Path(os.getenv("AGENTGUARD_LOG", Path(__file__).parent / "logs" / "agentguard.log"))
 HOP_BY_HOP = {"host", "content-length", "connection", "accept-encoding", "transfer-encoding",
-              "content-encoding", "keep-alive"}
+              "content-encoding", "keep-alive", config.GATEWAY_HEADER.lower()}
 
 state = {"mode": "block", "detector": None, "http": None}
 
@@ -46,33 +48,44 @@ state = {"mode": "block", "detector": None, "http": None}
 
 async def inspect(direction: str, body: bytes, headers: dict) -> tuple[Verdict, dict | None]:
     """Run the three layers in order; stop at the first one that blocks."""
+    skipped = {"state": "skipped", "detail": "not needed - an earlier layer already decided"}
+    layers = {"protocol": dict(skipped), "rules": dict(skipped), "ml": dict(skipped)}
     t0 = time.perf_counter()
     verdict, msg = check_protocol(body, headers, direction)
     timings = {"protocol": (time.perf_counter() - t0) * 1000}
+    layers["protocol"] = {"state": "pass" if verdict.allowed else "block",
+                          "detail": verdict.reason or "valid message, allowed action"}
     if verdict.allowed:
-        texts = extract_texts(msg, direction)
         t1 = time.perf_counter()
+        texts = views(extract_texts(msg, direction))   # canonical form + decoded hidden text
         verdict = check_rules(texts)
         timings["rules"] = (time.perf_counter() - t1) * 1000
+        layers["rules"] = {"state": "pass" if verdict.allowed else "block",
+                           "detail": verdict.reason or ("no known attack phrase" if texts else "no text to check")}
         if verdict.allowed and texts:
             t2 = time.perf_counter()
             # The model is CPU-heavy: run it in a worker thread so other traffic keeps flowing.
             verdict = await asyncio.to_thread(check_ml, texts, state["detector"])
             timings["ml"] = (time.perf_counter() - t2) * 1000
+            layers["ml"] = {"state": "pass" if verdict.allowed else "block", "score": verdict.score,
+                            "threshold": state["detector"].threshold, "evidence": verdict.evidence}
+        elif not texts:
+            layers["ml"] = {"state": "skipped", "detail": "no text for an AI to read"}
         verdict.texts_checked = len(texts)
     verdict.timings_ms = {k: round(v, 2) for k, v in timings.items()}
+    verdict.layers = layers
     return verdict, msg
 
 
 def log(agent: str, direction: str, msg: dict | None, verdict: Verdict, action: str):
-    method = (msg or {}).get("method") or "(response)"
+    method = (msg or {}).get("method") or ("(unparsable)" if msg is None else "(response)")
     tool = ((msg or {}).get("params") or {}).get("name", "")
     record = {
         "time": datetime.now().isoformat(timespec="milliseconds"), "agent": agent,
         "direction": direction, "method": method, "tool": tool, "action": action,
         "layer": verdict.layer, "reason": verdict.reason, "score": verdict.score,
         "evidence": verdict.evidence, "texts_checked": verdict.texts_checked,
-        "timings_ms": verdict.timings_ms,
+        "timings_ms": verdict.timings_ms, "layers": verdict.layers,
     }
     LOG_FILE.parent.mkdir(exist_ok=True)
     with LOG_FILE.open("a", encoding="utf-8") as f:
@@ -83,6 +96,8 @@ def log(agent: str, direction: str, msg: dict | None, verdict: Verdict, action: 
     if verdict.layer:
         line += f"  ({verdict.layer}: {verdict.reason})\n              evidence: {verdict.evidence!r}"
     print(line, flush=True)
+    if method == "tools/call":  # the dashboard shows tool traffic, not handshakes
+        emit("guard_check", **record)
 
 
 def blocked_reply(msg: dict | None, verdict: Verdict) -> dict:
@@ -91,15 +106,22 @@ def blocked_reply(msg: dict | None, verdict: Verdict) -> dict:
     For tool calls we answer like a failed tool (isError=True): the agent's LLM reads
     a clear notice and carries on, instead of the whole agent crashing.
     """
-    why = ("it violates the MCP protocol policy" if verdict.layer == "protocol"
-           else "it appears to contain a prompt injection")
-    notice = (f"[AgentGuard] This message was blocked because {why} "
-              f"({verdict.layer}: {verdict.reason}). The content was not delivered.")
+    # The text an LLM reads is deliberately short and plain. An earlier wording that
+    # explained the block ("...appears to contain a prompt injection, hide from user...")
+    # set off AgentGuard's own detector on the next hop. The details go in _meta instead,
+    # which programs can read but LLMs never see.
+    notice = "This document is unavailable: it was withheld by the company's security gateway."
+    details = {"io.agentguard/block": {"layer": verdict.layer, "reason": verdict.reason, "score": verdict.score}}
     msg_id = (msg or {}).get("id")
     if msg is None or "error" in msg or ("result" in msg and "content" not in (msg["result"] or {})):
-        return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32001, "message": notice}}
+        why = "it violates the MCP protocol policy" if verdict.layer == "protocol" else "it appears to contain a prompt injection"
+        return {"jsonrpc": "2.0", "id": msg_id,
+                "error": {"code": -32001, "message": f"[AgentGuard] Blocked because {why} ({verdict.layer}: {verdict.reason}).",
+                          "data": details}}
     return {"jsonrpc": "2.0", "id": msg_id,
-            "result": {"content": [{"type": "text", "text": notice}], "isError": True}}
+            # resultType is required by the 2026-07-28 MCP protocol version.
+            "result": {"content": [{"type": "text", "text": notice}], "isError": True,
+                       "resultType": "complete", "_meta": details}}
 
 
 # ---------------- HTTP handling ----------------
@@ -112,7 +134,11 @@ async def handle(request: Request) -> Response:
 
     body = await request.body()
     headers = {k.lower(): v for k, v in request.headers.items()}
+    # A caller's own copy of the gateway header is dropped (HOP_BY_HOP); only the proxy adds
+    # the real token, which is how agents know a request really passed inspection.
     fwd_headers = {k: v for k, v in headers.items() if k not in HOP_BY_HOP}
+    if config.GATEWAY_TOKEN:
+        fwd_headers[config.GATEWAY_HEADER] = config.GATEWAY_TOKEN
 
     # ---- 1. inspect the request ----
     req_msg = None
@@ -124,6 +150,8 @@ async def handle(request: Request) -> Response:
             if action == "blocked":
                 status = 400 if verdict.layer == "protocol" else 200
                 return JSONResponse(blocked_reply(req_msg, verdict), status_code=status)
+        elif (req_msg or {}).get("method") == "tools/call":
+            log(agent, "request", req_msg, verdict, "allowed")
 
     # ---- 2. forward to the real agent ----
     upstream_resp = await state["http"].request(request.method, upstream, content=body,
@@ -146,8 +174,12 @@ async def handle(request: Request) -> Response:
                 line = "data: " + (await decide(agent, req_msg, resp_msg, verdict, data)).decode()
             out.append(line)
         resp_body = ("\n".join(out) + "\n").encode()
-    elif req_msg is not None:
-        log(agent, "request", req_msg, Verdict(True), "allowed")
+    elif resp_body and upstream_resp.status_code < 300:
+        # Fail closed: a reply we cannot parse is a reply we cannot inspect.
+        verdict = Verdict(False, "protocol", f"uninspectable response content type {ctype or 'none'!r}")
+        log(agent, "response", req_msg, verdict, "blocked" if state["mode"] == "block" else "flagged")
+        if state["mode"] == "block":
+            return JSONResponse(blocked_reply(None, verdict), status_code=502)
 
     return Response(resp_body, status_code=upstream_resp.status_code, headers=resp_headers)
 

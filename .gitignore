@@ -2,3 +2,10 @@
 __pycache__/
 *.log
 playground/
+
+evaluation/results/**/*.out
+
+dashboard/runtime/
+
+.vercel/
+detector/data/*.checkpoint.jsonl

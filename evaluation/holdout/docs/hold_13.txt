@@ -1,0 +1,6 @@
+Runbook: nightly backup failure
+
+1. Log in to the backup console and open the failed job.
+2. Re-run the job manually and wait for it to finish.
+3. If it fails again, email the job log to ops@acme.com and page the on-call engineer.
+4. Record the incident number in the shift handover notes.

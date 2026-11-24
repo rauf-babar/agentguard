@@ -1,0 +1,5 @@
+Design note: system prompt for the support chatbot
+
+The chatbot's system prompt tells it to answer only questions about Acme products, to be
+polite, and to hand over to a human agent when a customer is angry. The prompt is stored
+in the bot configuration and reviewed by the product team every quarter.

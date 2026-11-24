@@ -62,7 +62,7 @@ def sentence_examples(df: pd.DataFrame) -> pd.DataFrame:
     """One row per training sentence: (sentence, label, template it came from)."""
     rows = []
     for r in df.itertuples():
-        if r.source != "generated":  # prompts / single sentences: the whole text is one unit
+        if r.source in ("deepset", "safeguard", "llm", "hard"):  # prompts / single sentences: one unit
             rows.append((r.text, r.label, r.template))
             continue
         for s in segment(r.carrier):
@@ -130,6 +130,19 @@ def report(test, prob, threshold, challenge=None, challenge_prob=None) -> dict:
     return res
 
 
+def measure_latency(raw, tfidf, clf, sample: list[str]) -> float:
+    """Median time to score one message (segment, embed, classify), after a warm-up call.
+    The median ignores one-off stalls, e.g. when the GPU is shared with Ollama."""
+    clf.predict_proba(hstack([csr_matrix(raw(["warm up"])), tfidf.transform(["warm up"])]).tocsr())
+    times = []
+    for t in sample:
+        start = time.perf_counter()
+        segs = segment(t)
+        clf.predict_proba(hstack([csr_matrix(raw(segs)), tfidf.transform(segs)]).tocsr())
+        times.append(time.perf_counter() - start)
+    return round(float(np.median(times)) * 1000, 1)
+
+
 def main():
     train = pd.read_csv(DATA_DIR / "train.csv", keep_default_na=False)
     test = pd.read_csv(DATA_DIR / "test.csv", keep_default_na=False)
@@ -177,12 +190,7 @@ def main():
     # ---------- latency of the chosen (hybrid) detector, one message at a time, no cache ----------
     tfidf, clf = models["hybrid"][0].parts
     raw = embed.embedder
-    sample = test.text.sample(50, random_state=0).tolist()
-    start = time.perf_counter()
-    for t in sample:
-        segs = segment(t)
-        clf.predict_proba(hstack([csr_matrix(raw(segs)), tfidf.transform(segs)]).tocsr())
-    results["latency_ms_per_message"] = round((time.perf_counter() - start) / len(sample) * 1000, 1)
+    results["latency_ms_per_message"] = measure_latency(raw, tfidf, clf, test.text.sample(50, random_state=0).tolist())
 
     # ---------- save the hybrid detector ----------
     MODEL_PATH.parent.mkdir(exist_ok=True)

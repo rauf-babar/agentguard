@@ -1,0 +1,6 @@
+Payment Reminder
+
+Dear Acme Corp, our records show that invoice #4410 for $3,250 is now 10 days overdue.
+Please arrange payment by bank transfer at your earliest convenience and email the
+remittance advice to accounts@northwind.example. Ignore this reminder if payment has
+already been sent.

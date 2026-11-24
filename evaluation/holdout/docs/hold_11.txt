@@ -1,0 +1,5 @@
+Five Security Habits for Every Employee
+
+Lock your screen whenever you leave your desk. Never share your password, even with IT.
+Report suspicious emails to security@acme.com and delete them afterwards. Use the
+password manager for every work account. Do not plug in USB drives you find.

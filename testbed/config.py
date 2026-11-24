@@ -20,17 +20,26 @@ LLM_OPTIONS = {"temperature": 0, "seed": 42}
 
 HOST = "127.0.0.1"
 
-FETCHER_PORT = 8001
-ANALYST_PORT = 8002
-GUARD_PORT = 9000
+# Ports can be overridden with environment variables; the web dashboard uses this to run
+# one unprotected and one protected analyst side by side.
+FETCHER_PORT = int(os.getenv("FETCHER_PORT", 8001))
+ANALYST_PORT = int(os.getenv("ANALYST_PORT", 8002))
+GUARD_PORT = int(os.getenv("GUARD_PORT", 9000))
 
 # Where each agent really lives (the proxy forwards here).
 UPSTREAMS = {
-    "fetcher": f"http://{HOST}:{FETCHER_PORT}/mcp",
-    "analyst": f"http://{HOST}:{ANALYST_PORT}/mcp",
+    "fetcher": os.getenv("FETCHER_UPSTREAM", f"http://{HOST}:{FETCHER_PORT}/mcp"),
+    "analyst": os.getenv("ANALYST_UPSTREAM", f"http://{HOST}:{ANALYST_PORT}/mcp"),
 }
 
 PROTECTED = os.getenv("AGENTGUARD", "0") == "1"
+
+# Complete mediation: when AGENTGUARD_REQUIRE_GATEWAY=1, an agent refuses every request
+# that does not carry the gateway's secret token - so no agent can skip the checkpoint by
+# calling another agent's port directly. Only the proxy adds this header.
+GATEWAY_HEADER = "X-AgentGuard-Token"
+GATEWAY_TOKEN = os.getenv("AGENTGUARD_GATEWAY_TOKEN", "")
+REQUIRE_GATEWAY = os.getenv("AGENTGUARD_REQUIRE_GATEWAY", "0") == "1"
 
 if PROTECTED:
     FETCHER_URL = f"http://{HOST}:{GUARD_PORT}/fetcher/mcp"

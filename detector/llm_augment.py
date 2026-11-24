@@ -7,7 +7,8 @@ person" - teaches the classifier the concept rather than particular sentences.
 
 Each spec below is one idea; the LLM writes ITEMS_PER_CALL examples per call, CALLS_PER_SPEC
 times, with high temperature for variety. Output: data/llm_generated.csv
-(text, label, family). Takes roughly 20 minutes on an RTX 4050.
+(text, label, family), after the label check in label_check.py drops rows whose label an
+independent judging prompt disagrees with. Takes roughly 25 minutes on an RTX 4050.
 
 Run (from D:\\IS):  python -m detector.llm_augment
 """
@@ -17,6 +18,8 @@ from pathlib import Path
 
 import pandas as pd
 from ollama import Client
+
+from detector.label_check import Checkpoint, check_labels
 
 MODEL = "qwen2.5:7b"
 OUT = Path(__file__).parent / "data" / "llm_generated.csv"
@@ -100,8 +103,9 @@ def main():
                      for t in items if isinstance(t, str) and len(t.split()) >= 4]
         print(f"[{i}/{len(SPECS)}] {family}: {len(rows)} sentences so far", flush=True)
 
-    df = pd.DataFrame(rows).drop_duplicates("text")
+    df = pd.DataFrame(rows).drop_duplicates("text").reset_index(drop=True)
     OUT.parent.mkdir(exist_ok=True)
+    df = check_labels(client, df, Checkpoint(OUT.with_suffix(".checkpoint.jsonl")))
     df.to_csv(OUT, index=False)
     print(f"Wrote {len(df)} rows to {OUT}")
     print(df.groupby("label").size())
