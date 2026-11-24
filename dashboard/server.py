@@ -94,6 +94,8 @@ class OriginGuard:
             return await JSONResponse({"error": "This website is not allowed to use the AgentGuard server."},
                                       status_code=403)(scope, receive, send)
         cors = [(b"vary", b"Origin")]
+        if scope["path"] == "/" or scope["path"].startswith("/static/"):
+            cors.append((b"cache-control", b"no-cache"))   # always revalidate, so an updated page is never stale
         if origin:
             cors.append((b"access-control-allow-origin", origin.encode()))
         if scope["method"] == "OPTIONS" and origin:   # browser pre-flight check

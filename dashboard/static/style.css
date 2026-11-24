@@ -188,7 +188,7 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: -.015em; }
 .state.block { background: var(--bad-soft); color: var(--bad-ink); }
 .gauge { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--good-soft), var(--surface-3) 55%, var(--bad-soft)); margin-top: 10px; }
 .gauge .needle { position: absolute; top: -4px; width: 4px; height: 16px; border-radius: 2px; background: var(--ink); left: 0; transition: left .4s; }
-.gauge .thr { position: absolute; top: -3px; bottom: -3px; border-left: 2px dashed var(--bad); left: 78%; }
+.gauge .thr { position: absolute; top: -3px; bottom: -3px; border-left: 2px dashed var(--bad); left: 70%; }
 .gauge-l { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--faint); margin-top: 4px; }
 .outbox { list-style: none; margin: 0; padding: 12px 14px 6px; }
 .outbox:empty { display: none; }

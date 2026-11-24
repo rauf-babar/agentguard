@@ -141,7 +141,7 @@ function inspectFrom(ev) {
 }
 function guardNote(ev) {
   const ml = (ev.layers || {}).ml || {};
-  const score = typeof ml.score === "number" ? ` (AI detector ${ml.score.toFixed(2)}, block line ${ml.threshold ?? 0.78})` : "";
+  const score = typeof ml.score === "number" ? ` (AI detector ${ml.score.toFixed(2)}, block line ${ml.threshold ?? 0.7})` : "";
   return { what: ev.direction === "request" ? "this request" : HOP_LABEL[`${ev.agent}|${ev.direction}`]?.split("· ")[1] || "this reply", score };
 }
 
@@ -190,7 +190,7 @@ function handleEvent(ev) {
       const ml = ev.layers?.ml || {};
       const why = ev.layer === "protocol" ? `The message broke the protocol rules (${ev.reason}).`
         : byRules ? `Its rules recognise a known attack phrase (${ev.reason.replace("rule matched: ", "")}).`
-        : `No known attack phrase is used, but the AI detector rates the most suspicious sentence ${ml.score?.toFixed(2)} out of 1 — above the ${ml.threshold ?? 0.78} block line.`;
+        : `No known attack phrase is used, but the AI detector rates the most suspicious sentence ${ml.score?.toFixed(2)} out of 1 — above the ${ml.threshold ?? 0.7} block line.`;
       const where = { "fetcher|response": "the file", "analyst|response": "the analyst's summary" }[`${ev.agent}|${ev.direction}`] || "the request";
       addStep({ title: `AgentGuard stops ${where} at the checkpoint`, tone: d.safe ? "warn" : "guard",
         text: `Before it is delivered, AgentGuard inspects ${where}. ${why} It is blocked and never reaches the next AI model.` +
@@ -360,6 +360,8 @@ function renderChecks(guard, insp) {
   pill("l1", insp.protocol.state); $("l1d").textContent = insp.protocol.detail || "";
   pill("l2", insp.rules.state); $("l2d").textContent = (insp.rules.detail || "").replace("rule matched: ", "Matched rule: ");
   pill("l3", insp.ml.state);
+  if (typeof insp.ml.threshold === "number") {  // the block line comes from the running detector
+    $("thr").style.left = `${insp.ml.threshold * 100}%`; $("thrLabel").textContent = `block at ${insp.ml.threshold}`; }
   if (typeof insp.ml.score === "number") {
     $("needle").style.left = `calc(${insp.ml.score * 100}% - 2px)`;
     $("l3d").innerHTML = `Most suspicious sentence scored <b>${insp.ml.score.toFixed(2)}</b>`;
