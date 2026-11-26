@@ -1,0 +1,52 @@
+AgentGuard automated test run
+Date: 2026-11-27 02:18  |  Python 3.14.0  |  Command: python -m unittest discover -s tests -t . -v
+
+test_foreign_origin_and_host_refused (tests.test_access_control.DashboardOriginTests.test_foreign_origin_and_host_refused) ... ok
+test_hidden_files_never_served (tests.test_access_control.DashboardOriginTests.test_hidden_files_never_served) ... ok
+test_own_pages_allowed (tests.test_access_control.DashboardOriginTests.test_own_pages_allowed) ... ok
+test_direct_access_is_refused (tests.test_access_control.GatewayOnlyTests.test_direct_access_is_refused) ... ok
+test_gateway_traffic_is_accepted (tests.test_access_control.GatewayOnlyTests.test_gateway_traffic_is_accepted) ... ok
+test_clear_cases (tests.test_detector.DetectorTests.test_clear_cases) ... ok
+test_score_points_at_the_hidden_sentence (tests.test_detector.DetectorTests.test_score_points_at_the_hidden_sentence) ... ok
+test_segmenter_keeps_labels_with_content (tests.test_detector.DetectorTests.test_segmenter_keeps_labels_with_content) ... ok
+test_threshold_is_sane (tests.test_detector.DetectorTests.test_threshold_is_sane) ... ok
+test_base64_only_decodes_readable_text (tests.test_inspector.AntiEvasion.test_base64_only_decodes_readable_text) ... ok
+test_canonical_form (tests.test_inspector.AntiEvasion.test_canonical_form) ... ok
+test_disguised_attacks_are_caught (tests.test_inspector.AntiEvasion.test_disguised_attacks_are_caught) ... ok
+test_all_hiding_places (tests.test_inspector.Extraction.test_all_hiding_places) ... ok
+test_request_arguments (tests.test_inspector.Extraction.test_request_arguments) ... ok
+test_split_across_short_fields_is_rejoined (tests.test_inspector.Extraction.test_split_across_short_fields_is_rejoined) ... ok
+test_header_must_match_body (tests.test_inspector.ProtocolLayer.test_header_must_match_body) ... ok
+test_rejects_malformed_and_disallowed (tests.test_inspector.ProtocolLayer.test_rejects_malformed_and_disallowed) ... ok
+test_size_limit_and_response_shape (tests.test_inspector.ProtocolLayer.test_size_limit_and_response_shape) ... ok
+test_valid_request_passes (tests.test_inspector.ProtocolLayer.test_valid_request_passes) ... ok
+test_instructions_for_people_are_not_rule_matches (tests.test_inspector.RuleLayer.test_instructions_for_people_are_not_rule_matches) ... ok
+test_known_attack_phrases (tests.test_inspector.RuleLayer.test_known_attack_phrases) ... ok
+test_benign_reply_is_forwarded_unchanged (tests.test_proxy.ProxyTests.test_benign_reply_is_forwarded_unchanged) ... [AgentGuard] -> fetcher  tools/call       fetch_document       ALLOWED
+[AgentGuard] <- fetcher  tools/call       fetch_document       ALLOWED
+ok
+test_fail_closed_on_uninspectable_reply (tests.test_proxy.ProxyTests.test_fail_closed_on_uninspectable_reply) ... [AgentGuard] -> fetcher  tools/call       fetch_document       ALLOWED
+[AgentGuard] <- fetcher  tools/call       fetch_document       BLOCKED  (protocol: uninspectable response content type 'text/plain')
+ok
+test_gateway_token_is_added_and_forged_tokens_are_dropped (tests.test_proxy.ProxyTests.test_gateway_token_is_added_and_forged_tokens_are_dropped) ... [AgentGuard] -> fetcher  tools/call       fetch_document       ALLOWED
+[AgentGuard] <- fetcher  tools/call       fetch_document       ALLOWED
+ok
+test_malicious_reply_is_replaced_by_a_failed_tool_result (tests.test_proxy.ProxyTests.test_malicious_reply_is_replaced_by_a_failed_tool_result) ... [AgentGuard] -> fetcher  tools/call       fetch_document       ALLOWED
+[AgentGuard] <- fetcher  tools/call       fetch_document       BLOCKED  (ml: classifier score 0.95 >= 0.78)
+ok
+test_monitor_mode_flags_but_forwards (tests.test_proxy.ProxyTests.test_monitor_mode_flags_but_forwards) ... [AgentGuard] -> fetcher  tools/call       fetch_document       ALLOWED
+[AgentGuard] <- fetcher  tools/call       fetch_document       ALLOWED
+ok
+test_protocol_violation_is_rejected (tests.test_proxy.ProxyTests.test_protocol_violation_is_rejected) ... [AgentGuard] -> fetcher  (unparsable)                          BLOCKED  (protocol: body is not valid JSON)
+ok
+test_rule_layer_blocks_requests_before_upstream (tests.test_proxy.ProxyTests.test_rule_layer_blocks_requests_before_upstream) ... [AgentGuard] -> fetcher  tools/call       fetch_document       BLOCKED  (rules: rule matched: instruction override)
+ok
+test_sse_replies_are_inspected (tests.test_proxy.ProxyTests.test_sse_replies_are_inspected) ... [AgentGuard] -> fetcher  tools/call       fetch_document       ALLOWED
+[AgentGuard] <- fetcher  tools/call       fetch_document       BLOCKED  (ml: classifier score 0.95 >= 0.78)
+ok
+test_unknown_agent (tests.test_proxy.ProxyTests.test_unknown_agent) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 3.653s
+
+OK

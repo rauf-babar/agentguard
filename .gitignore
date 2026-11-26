@@ -1,11 +1,25 @@
+# Python
 .venv/
 __pycache__/
+
+# Runtime output (logs, agent output, demo runtime state)
 *.log
-playground/
-
 evaluation/results/**/*.out
-
+testbed/logs/
+agentguard/logs/
 dashboard/runtime/
 
-.vercel/
+# Resumable-generation checkpoints
 detector/data/*.checkpoint.jsonl
+
+# Deployment
+.vercel/
+.env*
+
+# Personal working files (notes, summaries, mockups) - not part of the project
+playground/
+notes/
+docs/**/*Summary*.pdf
+docs/**/*summary*.pdf
+dashboard/mockup.html
+*.local.*

@@ -73,7 +73,7 @@ attacks that need no instruction at all (e.g. plain misinformation in a document
 | Errors | 0 | 0 | 0 |
 
 *v2 is the gateway before this evaluation round. Its results are kept in
-`evaluation/results/*_v2.*`. The held-out baseline success rate is lower because its
+`evaluation/results/history/`. The held-out baseline success rate is lower because its
 attacks use subtler wording, which qwen follows less often. Mean time per document
 **drops** with AgentGuard, because a blocked chain stops early.*
 

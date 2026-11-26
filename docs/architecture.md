@@ -160,5 +160,5 @@ detector/     dataset builders, model.py (runtime detector), train.py, models/, 
 evaluation/   corpus.py, holdout.py, run_eval.py, report.py, results/
 dashboard/    web demo server, document bank, static page, replay recordings
 tests/        unit and integration tests (python -m unittest discover -s tests -t .)
-docs/         proposal, requirements, this file, security analysis, contributions
+docs/         this file, security analysis; project/ (proposal, requirements, contributions); references/
 ```

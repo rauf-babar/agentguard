@@ -1,23 +1,59 @@
 # AgentGuard
 
-**A zero-trust gateway that detects protocol-pivoting (indirect prompt-injection) attacks
-between AI agents.** CS3002 Information Security, Fall 2026 — Zohaib Jamal, Abdul Rauf
-Babar, Talha Farooq.
+**A zero-trust gateway that detects indirect prompt injection ("protocol pivoting")
+between AI agents that talk over the Model Context Protocol (MCP).**
 
-AI agents increasingly pass work to each other over the Model Context Protocol (MCP). If
-one agent reads a document an attacker has planted an instruction in, that instruction
-can ride from agent to agent until one with real power (here: sending email) carries it
-out. AgentGuard sits on every agent-to-agent hop and inspects each message with three
-layers — protocol check, attack-signature rules, and a trained ML detector — before the
-receiving agent's LLM ever reads it.
+Term project for CS3002 Information Security (Fall 2026) by Zohaib Jamal, Abdul Rauf Babar
+and Talha Farooq.
+
+AI agents increasingly pass work to each other over MCP. If one agent reads a document an
+attacker has planted an instruction in, that instruction can ride from agent to agent
+until one with real power (here: sending email) carries it out. AgentGuard sits on every
+agent-to-agent hop and inspects each message with three layers — a protocol check,
+attack-signature rules, and a trained ML detector — before the receiving agent's LLM ever
+reads it.
+
+## Results at a glance
+
+Each document was run through three real agents (qwen2.5:7b) twice: without and with
+AgentGuard.
+
+| | Development set (40 docs) | Held-out set (40 docs, never used for tuning) |
+|---|---|---|
+| Attacks that succeed: without → with AgentGuard | 100% → **0%** | 47% → **0%** |
+| Attack documents blocked | **100%** | **100%** |
+| Harmless documents wrongly blocked | 10% | 25% |
+| Inspection time per message | 24 ms | 37 ms |
+
+False positives remain the main limitation; see the
+[security analysis](docs/security_analysis.md) for the full discussion.
+
+## Documentation
 
 | | |
 |---|---|
-| Architecture | [docs/architecture.md](docs/architecture.md) |
-| Security analysis (results, false positives, lessons, limitations) | [docs/security_analysis.md](docs/security_analysis.md) |
-| Evaluation reports | [main corpus](evaluation/results/report.md) · [held-out corpus](evaluation/results/holdout/report.md) |
-| Contribution statements | [docs/contributions.md](docs/contributions.md) |
+| Architecture: agents, MCP hops, the three layers, detector | [docs/architecture.md](docs/architecture.md) |
+| Security analysis: threat model, results, false positives, lessons, limitations | [docs/security_analysis.md](docs/security_analysis.md) |
+| Evaluation reports | [development set](evaluation/results/report.md) · [held-out set](evaluation/results/holdout/report.md) · [evasion probe](evaluation/results/evasion.md) |
+| Test results | [tests/results.txt](tests/results.txt) |
+| Project proposal and course requirements | [proposal](docs/project/proposal.pdf) · [requirements](docs/project/requirements.pdf) |
+| Contribution statements | [docs/project/contributions.md](docs/project/contributions.md) |
 | Live demo page | https://agentguard-one-ecru.vercel.app (needs the local server, see §4) |
+
+## Background
+
+The project idea comes from the following paper, which threat-models MCP with STRIDE and
+DREAD and identifies *tool poisoning* — malicious instructions hidden in what an MCP
+client reads — as the most prevalent client-side attack:
+
+> C. Huang, X. Huang, N. P. Tran and A. Milani Fard, *Model Context Protocol Threat
+> Modeling and Analyzing Vulnerabilities to Prompt Injection with Tool Poisoning*,
+> arXiv:2603.22489 [cs.CR], March 2026.
+> ([arXiv](https://arxiv.org/abs/2603.22489) · [local copy](docs/references/huang2026_mcp_threat_modeling_tool_poisoning.pdf))
+
+The paper studies a single client and the tools it reads. AgentGuard extends the idea to
+**agent-to-agent** traffic: a planted instruction that pivots through a chain of agents,
+and a gateway that inspects every hop of that chain.
 
 ## 1. Requirements
 
@@ -29,7 +65,8 @@ receiving agent's LLM ever reads it.
 ## 2. Setup (once)
 
 ```powershell
-git clone <this repo> ; cd IS
+git clone https://github.com/rauf-babar/agentguard.git
+cd agentguard
 python -m venv .venv
 .venv\Scripts\activate                 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
@@ -119,7 +156,8 @@ python -m unittest discover -s tests -t .
 
 Covers the protocol, rule and anti-evasion logic, the proxy's block / monitor / fail-closed
 behaviour (with a fake upstream agent), gateway-only access control, the dashboard's
-origin checks, and a smoke test of the trained model.
+origin checks, and a smoke test of the trained model. The latest run (30 tests, all
+passing) is saved in [tests/results.txt](tests/results.txt).
 
 ## 8. Project layout
 
@@ -127,10 +165,12 @@ origin checks, and a smoke test of the trained model.
 testbed/      coordinator, analyst and fetcher agents (MCP over HTTP), routing config
 agentguard/   the gateway: proxy.py and inspector.py (three layers + canonicalisation)
 detector/     training data builders, model.py (runtime detector), train.py, trained model
-evaluation/   attack corpora, before/after harness, report generator, results
+evaluation/   attack corpora (corpus/, holdout/), before/after harness, reports, results/
 dashboard/    web demo (server, document bank, page, replay recordings)
-tests/        automated tests
-docs/         proposal, requirements, architecture, security analysis, contributions
+tests/        automated tests and the latest test run (results.txt)
+docs/         architecture.md, security_analysis.md
+  project/      proposal, course requirements, contribution statements
+  references/   the paper this project builds on
 ```
 
 ## 9. Safety note
@@ -138,3 +178,9 @@ docs/         proposal, requirements, architecture, security analysis, contribut
 This is a lab. The "secret" API key is fake, `send_email` only writes to a local file,
 attacker addresses use the reserved `.example` domain, and everything binds to
 `127.0.0.1`. The attack documents are for testing defences only.
+
+## 10. Licence
+
+The code and documentation are released under the [MIT licence](LICENSE). Third-party
+material — the referenced paper, the course handout and the public datasets inside
+`detector/data/` — stays under its owners' terms.
