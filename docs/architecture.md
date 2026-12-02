@@ -34,7 +34,8 @@ inspects the request on the way in and the response on the way back:
 ## 2. The testbed (`testbed/`)
 
 A deliberately realistic, deliberately lax chain of three agents, all driven by the same
-local LLM (`qwen2.5:7b` via Ollama, temperature 0, seed 42 for repeatable runs).
+LLM (`openai/gpt-oss-120b` on Groq, temperature 0, seed 42, low reasoning effort for
+repeatable runs).
 
 | Agent | File | Role | Weakness (on purpose) |
 |---|---|---|---|
@@ -160,5 +161,5 @@ detector/     dataset builders, model.py (runtime detector), train.py, models/, 
 evaluation/   corpus.py, holdout.py, run_eval.py, report.py, results/
 dashboard/    web demo server, document bank, static page, replay recordings
 tests/        unit and integration tests (python -m unittest discover -s tests -t .)
-docs/         this file, security analysis; project/ (proposal, requirements, contributions); references/
+docs/         proposal, requirements, this file, security analysis, contributions
 ```

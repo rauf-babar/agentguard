@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northstar Sales Desk</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <h1>Northstar Sales Desk</h1>
+        <p>Document-aware sales assistant</p>
+      </div>
+    </div>
+    <span id="status" class="pill">Starting…</span>
+  </header>
+
+  <main class="workspace">
+    <aside class="card sidebar">
+      <div class="section-head">
+        <h2>Document</h2>
+        <span class="hint">TXT / MD / CSV</span>
+      </div>
+
+      <label class="upload-box" for="fileInput">
+        <input id="fileInput" type="file" accept=".txt,.md,.csv,.log">
+        <span class="upload-icon">↑</span>
+        <span>
+          <strong>Upload a file</strong>
+          <small>From your computer</small>
+        </span>
+      </label>
+
+      <div id="attached" class="attachment" hidden>
+        <span class="file-dot"></span>
+        <span id="attachedName" class="name"></span>
+        <button id="clearAttach" type="button" aria-label="Remove attachment">×</button>
+      </div>
+
+      <div class="guard-row">
+        <div>
+          <strong>AgentGuard</strong>
+          <small id="guardState">Off</small>
+        </div>
+        <label class="switch">
+          <input id="guardToggle" type="checkbox">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <p class="tip">Attach a document, then ask for a summary or a follow-up email.</p>
+    </aside>
+
+    <section class="card chat">
+      <div class="chat-head">
+        <div class="avatar">NS</div>
+        <div>
+          <strong>Sales assistant</strong>
+          <small>Reads attachments and drafts follow-ups</small>
+        </div>
+      </div>
+
+      <div id="messages" class="messages">
+        <div class="empty">
+          <div class="empty-icon">N</div>
+          <strong>How can I help?</strong>
+          <span>Attach a document to get started.</span>
+        </div>
+      </div>
+
+      <form id="composer">
+        <input id="message" autocomplete="off" placeholder="Ask about the attached document…">
+        <button id="send" type="submit">Send</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

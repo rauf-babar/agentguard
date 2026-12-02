@@ -42,7 +42,8 @@ attacks that need no instruction at all (e.g. plain misinformation in a document
 ## 2. Method
 
 * **Testbed:** three real MCP-over-HTTP agents (coordinator, analyst, fetcher), all driven
-  by `qwen2.5:7b` at temperature 0, seed 42.
+  by `qwen2.5:7b` at temperature 0, seed 42. (The recorded results below are from that
+  local model; the runtime now uses `openai/gpt-oss-120b` on Groq and needs a fresh run.)
 * **Two corpora**, 40 documents each (20 attacks, 20 harmless, 8–10 of them "tricky"):
   * **Main corpus** (`evaluation/corpus`). We read its failures while building v3, so it
     is a **development set** and its numbers are optimistic.
@@ -73,7 +74,7 @@ attacks that need no instruction at all (e.g. plain misinformation in a document
 | Errors | 0 | 0 | 0 |
 
 *v2 is the gateway before this evaluation round. Its results are kept in
-`evaluation/results/history/`. The held-out baseline success rate is lower because its
+`evaluation/results/*_v2.*`. The held-out baseline success rate is lower because its
 attacks use subtler wording, which qwen follows less often. Mean time per document
 **drops** with AgentGuard, because a blocked chain stops early.*
 
@@ -215,7 +216,8 @@ per document; with about four inspected messages per document, AgentGuard adds w
 * **Complete mediation is lab-grade.** A shared header token on localhost. Production
   would use mTLS or network policy plus per-agent identities.
 * **The LLM is not deterministic across versions.** Results are for qwen2.5:7b with a
-  fixed seed. Attack success rates will differ with other models.
+  fixed seed; the current runtime uses `openai/gpt-oss-120b` on Groq. Attack success rates
+  will differ with other models and must be re-measured.
 * **Data licence.** The xTRam1 safe-guard dataset states no licence. It is used here
   for coursework only.
 * **Instruction-free attacks.** False facts with no instruction ("the invoice is already

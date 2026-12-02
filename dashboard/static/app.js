@@ -546,7 +546,7 @@ async function pollStatus() {
     const s = await (await api("/api/status")).json(); S.status = s;
     $("offline").hidden = true;
     const up = Object.values(s.agents).filter(Boolean).length, all = Object.keys(s.agents).length;
-    const [cls, text] = !s.ollama ? ["off", "AI model offline · replay only"]
+    const [cls, text] = !s.llm_ready ? ["off", "Groq API key missing · replay only"]
       : up < all ? ["wait", `Starting agents… ${up}/${all}`]
       : !s.model_warm ? ["wait", `Loading ${s.model}…`] : ["", `Agents online · ${s.model}`];
     $("status").className = "pill-status " + cls; $("statusText").textContent = text;

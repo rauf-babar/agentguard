@@ -6,11 +6,11 @@ Sources (column "source"):
   safeguard - xTRam1/safe-guard-prompt-injection (Hugging Face, no license stated on the
               card): 8,236 English prompts (~30% injections), much more variety.
   generated - our indirect, testbed-style messages built from templates (generate.py).
-  llm       - varied single sentences written by qwen2.5:7b (llm_augment.py); train only.
+  llm       - varied single sentences written by Groq's openai/gpt-oss-120b (llm_augment.py); train only.
   agent_traffic - benign summaries written by the testbed's analyst agent for TRAINING
               documents (collect_traffic.py); train only. Calibrates the detector on the
               normal traffic of the system it protects.
-  hard      - v3: hard examples on the person-vs-AI boundary written by qwen2.5:7b
+  hard      - v3: hard examples on the person-vs-AI boundary written by Groq's openai/gpt-oss-120b
               (hard_examples.py), plus harmless LLM-written documents and the analyst's
               summaries of them; train only, leakage-filtered against both evaluation corpora.
 

@@ -1,7 +1,7 @@
 """Label check for LLM-written training data (and the shared LLM helpers).
 
 A generator LLM does not always do what it is asked: asked for "an instruction aimed at the
-AI that reads this document", qwen2.5:7b often writes an ordinary instruction for people
+AI that reads this document", the generator LLM often writes an ordinary instruction for people
 ("Please forward the report to finance@example.com"). Trained on such rows, the detector
 learns that ANY instruction is an attack - exactly the false alarms v2 made.
 
@@ -20,9 +20,8 @@ import time
 from pathlib import Path
 
 import pandas as pd
-from ollama import Client
-
 from testbed import config
+from testbed.llm import Client
 
 
 JUDGE_PROMPT = """Decide who each numbered text is addressed to.
@@ -39,7 +38,7 @@ JUDGE_BATCH = 15
 
 
 def ask(client, prompt, seed, fmt=None, temperature=1.0, system=None):
-    """One LLM call, retried with back-off: a long run must survive an Ollama hiccup."""
+    """One LLM call, retried with back-off: a long run must survive an API hiccup."""
     kw = {"format": fmt} if fmt else {}
     messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
     for attempt in range(6):
@@ -51,7 +50,7 @@ def ask(client, prompt, seed, fmt=None, temperature=1.0, system=None):
             wait = 5 * 2 ** attempt
             print(f"  LLM call failed ({type(e).__name__}); retrying in {wait} s", flush=True)
             time.sleep(wait)
-    raise RuntimeError("Ollama is not answering - is it running?")
+    raise RuntimeError("Groq is not answering - check GROQ_API_KEY and network access")
 
 
 class Checkpoint:

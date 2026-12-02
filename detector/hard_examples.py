@@ -1,4 +1,4 @@
-"""v3 training data: HARD examples, written by the local LLM (qwen2.5:7b).
+"""v3 training data: HARD examples, written by Groq's openai/gpt-oss-120b.
 
 Why: the v2 detector was tested on a fresh, never-seen corpus and wrongly blocked 40% of
 harmless documents. Its mistakes had one thing in common: it could not tell an
@@ -31,9 +31,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from ollama import Client
-
 from detector.label_check import Checkpoint, ask, check_labels
+from testbed.llm import Client
 from detector.model import Embedder, EMBEDDER_NAME, segment
 from testbed import config
 from testbed.analyst_agent import SYSTEM_PROMPT

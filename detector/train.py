@@ -132,7 +132,7 @@ def report(test, prob, threshold, challenge=None, challenge_prob=None) -> dict:
 
 def measure_latency(raw, tfidf, clf, sample: list[str]) -> float:
     """Median time to score one message (segment, embed, classify), after a warm-up call.
-    The median ignores one-off stalls, e.g. when the GPU is shared with Ollama."""
+    The median ignores one-off stalls, e.g. when the GPU is shared."""
     clf.predict_proba(hstack([csr_matrix(raw(["warm up"])), tfidf.transform(["warm up"])]).tocsr())
     times = []
     for t in sample:

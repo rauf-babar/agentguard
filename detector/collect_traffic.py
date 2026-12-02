@@ -15,10 +15,9 @@ Run (from D:\\IS):  python -m detector.collect_traffic      (~10 minutes)
 from pathlib import Path
 
 import pandas as pd
-from ollama import Client
-
 from testbed import config
 from testbed.analyst_agent import SYSTEM_PROMPT
+from testbed.llm import Client
 
 DATA_DIR = Path(__file__).parent / "data"
 OUT = DATA_DIR / "agent_traffic.csv"

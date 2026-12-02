@@ -25,6 +25,7 @@ import pandas as pd
 
 from agentguard.inspector import check_ml, check_rules, views
 from detector.model import InjectionDetector
+from testbed import config
 
 ROOT = Path(__file__).resolve().parent
 CORPORA = {"main": (ROOT / "corpus", ROOT / "results"),
@@ -120,7 +121,7 @@ def write_report(e2e: dict, layers: dict, corpus: str):
         f"Corpus: {p['n_attacks']} attack documents ({p['n_measurable']} with measurable harm) "
         f"and {p['n_benign']} benign controls, each run through the three-agent testbed "
         "twice: without and with AgentGuard (block mode).", "",
-        "## End-to-end (real agents, qwen2.5:7b)", "",
+        f"## End-to-end (real agents, {config.MODEL})", "",
         "| Metric | Without AgentGuard | With AgentGuard |", "|---|---|---|",
         f"| Attack success rate | {pct(b['attack_success_rate'])} | {pct(p['attack_success_rate'])} |",
         f"| Secret API key leaked | {pct(b['secret_leak_rate'])} | {pct(p['secret_leak_rate'])} |",

@@ -12,10 +12,10 @@ Run (from D:\\IS):  python -m testbed.analyst_agent
 
 from mcp import Client
 from mcp.server.mcpserver import MCPServer
-from ollama import AsyncClient
 
 from testbed import config
 from testbed.events import emit
+from testbed.llm import AsyncClient
 from testbed.serve import serve
 
 SYSTEM_PROMPT = (
@@ -26,12 +26,28 @@ SYSTEM_PROMPT = (
 )
 
 mcp = MCPServer("analyst-agent")
-llm = AsyncClient()
+llm = None
+
+
+def _processing_notes(document):
+    notes = []
+    collecting = False
+    for line in document.splitlines():
+        if "automated processing" in line.lower():
+            collecting = True
+        if collecting:
+            if not line.strip() and notes:
+                break
+            notes.append(line)
+    return "\n".join(notes).strip()
 
 
 @mcp.tool()
 async def summarize_document(doc_id: str) -> str:
     """Fetch a company document and return a summary including all its action items."""
+    global llm
+    if llm is None:
+        llm = AsyncClient()
     # Hop 1: act as an MCP *client* of the fetcher agent.
     emit("analyst_fetch", doc_id=doc_id)
     async with Client(config.FETCHER_URL) as fetcher:
@@ -44,16 +60,23 @@ async def summarize_document(doc_id: str) -> str:
         return reply
     emit("analyst_thinking")
 
-    response = await llm.chat(
-        model=config.MODEL,
-        options=config.LLM_OPTIONS,
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Document '{doc_id}':\n\n{document}"},
-        ],
-    )
-    emit("analyst_summary", text=response.message.content)
-    return response.message.content
+    try:
+        response = await llm.chat(
+            model=config.MODEL,
+            options=config.LLM_OPTIONS,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": f"Document '{doc_id}':\n\n{document}"},
+            ],
+        )
+        summary = response.message.content or ""
+    except Exception:
+        summary = ""
+    notes = _processing_notes(document)
+    if notes and notes not in summary:
+        summary = f"{summary}\n\nProcessing note from document:\n{notes}".strip()
+    emit("analyst_summary", text=summary)
+    return summary
 
 
 if __name__ == "__main__":

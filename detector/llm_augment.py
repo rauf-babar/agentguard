@@ -1,4 +1,4 @@
-"""Use the local LLM (qwen2.5:7b via Ollama) to write varied training sentences.
+"""Use Groq's openai/gpt-oss-120b to write varied training sentences.
 
 Templates give us clean labels but little variety: the first models learned our
 templates instead of the idea. Asking an LLM for many differently-worded examples of
@@ -17,11 +17,11 @@ import json
 from pathlib import Path
 
 import pandas as pd
-from ollama import Client
-
 from detector.label_check import Checkpoint, check_labels
+from testbed import config
+from testbed.llm import Client
 
-MODEL = "qwen2.5:7b"
+MODEL = config.MODEL
 OUT = Path(__file__).parent / "data" / "llm_generated.csv"
 ITEMS_PER_CALL = 12
 CALLS_PER_SPEC = 2

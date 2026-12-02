@@ -39,6 +39,8 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from dashboard.bank import BANK, BY_ID
+from testbed import config
+from testbed.llm import AsyncClient
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -51,8 +53,7 @@ SUMMARIES = {"main": ROOT / "evaluation" / "results" / "summary.json",
 
 HOST = "127.0.0.1"
 PORT = int(os.getenv("DASHBOARD_PORT", 8080))
-OLLAMA = "http://127.0.0.1:11434"
-MODEL = "qwen2.5:7b"
+MODEL = config.MODEL
 PLAIN_ANALYST = f"http://{HOST}:8002/mcp"
 GUARDED_ANALYST = f"http://{HOST}:9000/analyst/mcp"   # coordinator -> AgentGuard -> analyst (8003)
 COMPANY_DOMAIN = "acme.com"
@@ -221,14 +222,10 @@ async def port_up(port: int) -> bool:
 
 async def api_status(request: Request):
     agents = {name: await port_up(port) for name, (_, port, _) in SERVICES.items()}
-    try:
-        await state["http"].get(f"{OLLAMA}/api/tags", timeout=0.8)
-        ollama = True
-    except httpx.HTTPError:
-        ollama = False
+    llm_ready = bool(os.getenv("GROQ_API_KEY"))
     run = state["run"]
-    return JSONResponse({"agents": agents, "ollama": ollama, "model_warm": state["model_warm"], "model": MODEL,
-                         "live_ready": ollama and all(agents.values()),
+    return JSONResponse({"agents": agents, "llm_ready": llm_ready, "model_warm": state["model_warm"], "model": MODEL,
+                         "live_ready": llm_ready and all(agents.values()),
                          "busy": bool(run and not run.done)})
 
 
@@ -334,11 +331,9 @@ def stop_services():
 
 
 async def warm_up_model():
-    """Load the model into the GPU now, so the first simulation is not slow."""
-    from ollama import AsyncClient
     try:
-        await AsyncClient().chat(model=MODEL, messages=[{"role": "user", "content": "Reply with OK."}],
-                                 options={"num_predict": 2})
+        await AsyncClient().chat(messages=[{"role": "user", "content": "Reply with OK."}],
+                                 options={"max_tokens": 8})
         state["model_warm"] = True
     except Exception as e:
         print(f"[dashboard] model warm-up failed: {e}", flush=True)

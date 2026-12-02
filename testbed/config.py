@@ -11,8 +11,13 @@ Then every inter-agent hop goes through the proxy instead of straight to the age
 """
 
 import os
+from pathlib import Path
 
-MODEL = "qwen2.5:7b"
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 # Temperature 0 = the LLM always picks its most likely answer, so runs are repeatable.
 # The evaluation needs that: the same attack should behave the same way every time.

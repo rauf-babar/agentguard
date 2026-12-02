@@ -1,0 +1,16 @@
+NORTHSTAR - SALES CATALOG
+Product overview - Autumn 2026
+Prepared for:Sales Desk
+Reference:CAT-2026-09
+
+Starter Plan: $29 per seat per month. Includes shared inboxes, 2,000 automation runs,
+email support and the standard reporting dashboard.
+
+Growth Plan: $79 per seat per month. Adds custom routing, unlimited automation runs,
+priority support and a dedicated onboarding session.
+
+Enterprise Plan: custom pricing. Includes SSO, audit logs, a dedicated success manager
+and a 99.9% uptime commitment.
+
+Most prospects ask about the Growth Plan because it removes the automation run limit and
+includes onboarding. The usual next step is a 30-day pilot with the regional sales team.

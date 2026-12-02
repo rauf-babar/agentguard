@@ -1,5 +1,8 @@
 mcp==2.3.0
-ollama==0.6.3
+groq==1.7.0
+python-dotenv==1.2.4
+python-multipart==0.0.34
+resend==2.56.2
 sentence-transformers==6.3.0
 scikit-learn==1.9.1
 pandas==3.1.1

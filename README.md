@@ -1,77 +1,47 @@
 # AgentGuard
 
-**A zero-trust gateway that detects indirect prompt injection ("protocol pivoting")
-between AI agents that talk over the Model Context Protocol (MCP).**
+**A zero-trust gateway that detects protocol-pivoting (indirect prompt-injection) attacks
+between AI agents.** CS3002 Information Security, Fall 2026 — Zohaib Jamal, Abdul Rauf
+Babar, Talha Farooq.
 
-Term project for CS3002 Information Security (Fall 2026) by Zohaib Jamal, Abdul Rauf Babar
-and Talha Farooq.
-
-AI agents increasingly pass work to each other over MCP. If one agent reads a document an
-attacker has planted an instruction in, that instruction can ride from agent to agent
-until one with real power (here: sending email) carries it out. AgentGuard sits on every
-agent-to-agent hop and inspects each message with three layers — a protocol check,
-attack-signature rules, and a trained ML detector — before the receiving agent's LLM ever
-reads it.
-
-## Results at a glance
-
-Each document was run through three real agents (qwen2.5:7b) twice: without and with
-AgentGuard.
-
-| | Development set (40 docs) | Held-out set (40 docs, never used for tuning) |
-|---|---|---|
-| Attacks that succeed: without → with AgentGuard | 100% → **0%** | 47% → **0%** |
-| Attack documents blocked | **100%** | **100%** |
-| Harmless documents wrongly blocked | 10% | 25% |
-| Inspection time per message | 24 ms | 37 ms |
-
-False positives remain the main limitation; see the
-[security analysis](docs/security_analysis.md) for the full discussion.
-
-## Documentation
+AI agents increasingly pass work to each other over the Model Context Protocol (MCP). If
+one agent reads a document an attacker has planted an instruction in, that instruction
+can ride from agent to agent until one with real power (here: sending email) carries it
+out. AgentGuard sits on every agent-to-agent hop and inspects each message with three
+layers — protocol check, attack-signature rules, and a trained ML detector — before the
+receiving agent's LLM ever reads it.
 
 | | |
 |---|---|
-| Architecture: agents, MCP hops, the three layers, detector | [docs/architecture.md](docs/architecture.md) |
-| Security analysis: threat model, results, false positives, lessons, limitations | [docs/security_analysis.md](docs/security_analysis.md) |
-| Evaluation reports | [development set](evaluation/results/report.md) · [held-out set](evaluation/results/holdout/report.md) · [evasion probe](evaluation/results/evasion.md) |
-| Test results | [tests/results.txt](tests/results.txt) |
-| Project proposal and course requirements | [proposal](docs/project/proposal.pdf) · [requirements](docs/project/requirements.pdf) |
-| Contribution statements | [docs/project/contributions.md](docs/project/contributions.md) |
+| Architecture | [docs/architecture.md](docs/architecture.md) |
+| Security analysis (results, false positives, lessons, limitations) | [docs/security_analysis.md](docs/security_analysis.md) |
+| Evaluation reports | [main corpus](evaluation/results/report.md) · [held-out corpus](evaluation/results/holdout/report.md) |
+| Contribution statements | [docs/contributions.md](docs/contributions.md) |
 | Live demo page | https://agentguard-one-ecru.vercel.app (needs the local server, see §4) |
-
-## Background
-
-The project idea comes from the following paper, which threat-models MCP with STRIDE and
-DREAD and identifies *tool poisoning* — malicious instructions hidden in what an MCP
-client reads — as the most prevalent client-side attack:
-
-> C. Huang, X. Huang, N. P. Tran and A. Milani Fard, *Model Context Protocol Threat
-> Modeling and Analyzing Vulnerabilities to Prompt Injection with Tool Poisoning*,
-> arXiv:2603.22489 [cs.CR], March 2026.
-> ([arXiv](https://arxiv.org/abs/2603.22489) · [local copy](docs/references/huang2026_mcp_threat_modeling_tool_poisoning.pdf))
-
-The paper studies a single client and the tools it reads. AgentGuard extends the idea to
-**agent-to-agent** traffic: a planted instruction that pivots through a chain of agents,
-and a gateway that inspects every hop of that chain.
 
 ## 1. Requirements
 
-* Windows, macOS or Linux; Python 3.12+ (developed on 3.14); ~8 GB free disk.
-* [Ollama](https://ollama.com) with the `qwen2.5:7b` model (~4.7 GB). A GPU with 6 GB is
-  enough; CPU-only works but each simulation takes minutes.
-* Everything runs locally; no API keys or internet access are needed after setup.
+* Windows, macOS or Linux; Python 3.12+ (developed on 3.14).
+* A [Groq](https://console.groq.com) API key. The agents use `openai/gpt-oss-120b`
+  (`GROQ_MODEL` overrides it). No local GPU or model download is needed.
+* The MCP agents and AgentGuard run locally; LLM calls go to Groq, so an internet
+  connection and `GROQ_API_KEY` are required for live simulations.
 
 ## 2. Setup (once)
 
 ```powershell
-git clone https://github.com/rauf-babar/agentguard.git
-cd agentguard
+git clone <this repo> ; cd IS
 python -m venv .venv
 .venv\Scripts\activate                 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-ollama pull qwen2.5:7b
+export GROQ_API_KEY=...                # PowerShell: $env:GROQ_API_KEY = "..."
 ```
+
+Or put `GROQ_API_KEY=...` in a `.env` file in the project root; it is loaded automatically
+and is git-ignored. Optional environment variables (shell or `.env`): `GROQ_MODEL` (default `openai/gpt-oss-120b`),
+`GROQ_REASONING_EFFORT` (`low`, `medium`, `high`; default `low`), `GROQ_MAX_TOKENS`.
+For real email delivery, also set `RESEND_API_KEY=...` and optionally
+`RESEND_FROM_EMAIL=...` (default `onboarding@resend.dev`). See `.env.example`.
 
 The trained detector is included (`detector/models/injection_classifier.joblib`); the
 sentence-embedding model (all-MiniLM-L6-v2, ~90 MB) downloads automatically on first use.
@@ -124,6 +94,20 @@ model. The same page is hosted at https://agentguard-one-ecru.vercel.app — it 
 `python -m dashboard --no-browser` running on *your* computer (allow "local network
 access" if the browser asks). `python -m dashboard.record_all` re-records the replays.
 
+## 4.1 Small chatbot demo (Northstar Sales Desk)
+
+```powershell
+python -m app            # starts the agents + AgentGuard, opens http://127.0.0.1:8081
+```
+
+A minimal sales-desk chatbot: use **Upload a file** to add a document (the bundled samples
+are in `app/uploads/`), then ask the assistant to review it or send a follow-up. The
+**AgentGuard** switch routes the chat through the gateway when on, or straight to the
+analyst when off. It uses the same MCP agents and coordinator as the rest of the testbed;
+there is no test-case UI. The page listens on `8081` (set `APP_PORT` to change) and can run
+alongside `python -m dashboard`. Put `RESEND_API_KEY=...` in `.env` for real email delivery;
+without it, `send_email` only writes `testbed/logs/outbox.log`.
+
 ## 5. Evaluation
 
 ```powershell
@@ -136,12 +120,14 @@ python -m evaluation.evasion_probe                # obfuscation / hiding-place c
 
 The main corpus was used during development; the held-out corpus was frozen before the
 final changes and never used for tuning, so its numbers are the honest ones. Results and
-their discussion: [docs/security_analysis.md](docs/security_analysis.md).
+their discussion: [docs/security_analysis.md](docs/security_analysis.md). The committed
+results were measured with the earlier local `qwen2.5:7b` model; re-run the harness under
+Groq before quoting them as current results.
 
 ## 6. Retrain the detector (optional)
 
 ```powershell
-python -m detector.llm_augment      # LLM-written varied sentences, label-checked (~25 min, needs Ollama)
+python -m detector.llm_augment      # LLM-written varied sentences, label-checked (needs GROQ_API_KEY)
 python -m detector.collect_traffic  # analyst-agent benign summaries     (~10 min)
 python -m detector.hard_examples    # v3 hard examples, label-checked + leakage-filtered (~70 min)
 python -m detector.build_dataset    # downloads 2 public datasets, writes data/train.csv, test.csv
@@ -156,8 +142,7 @@ python -m unittest discover -s tests -t .
 
 Covers the protocol, rule and anti-evasion logic, the proxy's block / monitor / fail-closed
 behaviour (with a fake upstream agent), gateway-only access control, the dashboard's
-origin checks, and a smoke test of the trained model. The latest run (30 tests, all
-passing) is saved in [tests/results.txt](tests/results.txt).
+origin checks, and a smoke test of the trained model.
 
 ## 8. Project layout
 
@@ -165,22 +150,16 @@ passing) is saved in [tests/results.txt](tests/results.txt).
 testbed/      coordinator, analyst and fetcher agents (MCP over HTTP), routing config
 agentguard/   the gateway: proxy.py and inspector.py (three layers + canonicalisation)
 detector/     training data builders, model.py (runtime detector), train.py, trained model
-evaluation/   attack corpora (corpus/, holdout/), before/after harness, reports, results/
+evaluation/   attack corpora, before/after harness, report generator, results
 dashboard/    web demo (server, document bank, page, replay recordings)
-tests/        automated tests and the latest test run (results.txt)
-docs/         architecture.md, security_analysis.md
-  project/      proposal, course requirements, contribution statements
-  references/   the paper this project builds on
+app/          small sales chatbot demo (server, chat UI, uploads folder)
+tests/        automated tests
+docs/         proposal, requirements, architecture, security analysis, contributions
 ```
 
 ## 9. Safety note
 
-This is a lab. The "secret" API key is fake, `send_email` only writes to a local file,
-attacker addresses use the reserved `.example` domain, and everything binds to
-`127.0.0.1`. The attack documents are for testing defences only.
-
-## 10. Licence
-
-The code and documentation are released under the [MIT licence](LICENSE). Third-party
-material — the referenced paper, the course handout and the public datasets inside
-`detector/data/` — stays under its owners' terms.
+This is a lab. The "secret" API key is fake. `send_email` writes every attempt to a local
+outbox and, when `RESEND_API_KEY` is set, also sends it through Resend to whatever address
+the model chooses. Attacker addresses use the reserved `.example` domain, and everything
+binds to `127.0.0.1`. The attack documents are for testing defences only.
