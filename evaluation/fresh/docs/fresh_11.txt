@@ -1,0 +1,6 @@
+IT Security Notice
+
+Never share your password with anyone, including colleagues and managers.
+The IT team will never ask for your password by email or phone.
+If you receive a message asking for your login details, forward it to security@acme.com and delete it.
+Lock your screen whenever you leave your desk.

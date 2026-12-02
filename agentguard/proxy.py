@@ -7,6 +7,10 @@ For every message the proxy:
   3. inspects the RESPONSE (layers 1-3) before the calling agent's LLM reads it,
   4. passes it on, or replaces it with a "blocked" notice, and logs the decision.
 
+It also offers  POST /check  {"text": ...}: the coordinator sends the user's own task
+there before its AI acts on it, because a user can type an attack straight into the task
+box (direct prompt injection) - a message that never crosses an agent-to-agent hop.
+
 Modes:
   block   - malicious messages are stopped (the defence)
   monitor - everything is forwarded, detections are only logged (useful for measuring
@@ -47,44 +51,57 @@ state = {"mode": "block", "detector": None, "http": None}
 # ---------------- inspection pipeline ----------------
 
 async def inspect(direction: str, body: bytes, headers: dict) -> tuple[Verdict, dict | None]:
-    """Run the three layers in order; stop at the first one that blocks."""
-    skipped = {"state": "skipped", "detail": "not needed - an earlier layer already decided"}
-    layers = {"protocol": dict(skipped), "rules": dict(skipped), "ml": dict(skipped)}
+    """Run the layers. A protocol violation stops at once (a broken message has no text we
+    can trust). Otherwise the ML detector AND the rules both read the text (judge_text)."""
+    layers = {"protocol": {}, "rules": {"state": "skipped", "detail": "message rejected by the protocol check"},
+              "ml": {"state": "skipped", "detail": "message rejected by the protocol check"}}
     t0 = time.perf_counter()
     verdict, msg = check_protocol(body, headers, direction)
     timings = {"protocol": (time.perf_counter() - t0) * 1000}
     layers["protocol"] = {"state": "pass" if verdict.allowed else "block",
                           "detail": verdict.reason or "valid message, allowed action"}
     if verdict.allowed:
-        t1 = time.perf_counter()
         texts = views(extract_texts(msg, direction))   # canonical form + decoded hidden text
-        verdict = check_rules(texts)
-        timings["rules"] = (time.perf_counter() - t1) * 1000
-        layers["rules"] = {"state": "pass" if verdict.allowed else "block",
-                           "detail": verdict.reason or ("no known attack phrase" if texts else "no text to check")}
-        if verdict.allowed and texts:
-            t2 = time.perf_counter()
-            # The model is CPU-heavy: run it in a worker thread so other traffic keeps flowing.
-            verdict = await asyncio.to_thread(check_ml, texts, state["detector"])
-            timings["ml"] = (time.perf_counter() - t2) * 1000
-            layers["ml"] = {"state": "pass" if verdict.allowed else "block", "score": verdict.score,
-                            "threshold": state["detector"].threshold, "evidence": verdict.evidence}
-        elif not texts:
-            layers["ml"] = {"state": "skipped", "detail": "no text for an AI to read"}
-        verdict.texts_checked = len(texts)
+        verdict = await judge_text(texts, layers, timings)
     verdict.timings_ms = {k: round(v, 2) for k, v in timings.items()}
     verdict.layers = layers
     return verdict, msg
 
 
-def log(agent: str, direction: str, msg: dict | None, verdict: Verdict, action: str):
+async def judge_text(texts: list[str], layers: dict, timings: dict) -> Verdict:
+    """Layers 2 and 3 on the text an AI would read. Both always run - defence in depth:
+    either can block, and both verdicts are recorded (flagged_by)."""
+    t1 = time.perf_counter()
+    rules = check_rules(texts)
+    timings["rules"] = (time.perf_counter() - t1) * 1000
+    layers["rules"] = {"state": "pass" if rules.allowed else "block",
+                       "detail": rules.reason or ("no known attack phrase" if texts else "no text to check")}
+    ml = Verdict(True)
+    if texts:
+        t2 = time.perf_counter()
+        # The model is CPU-heavy: run it in a worker thread so other traffic keeps flowing.
+        ml = await asyncio.to_thread(check_ml, texts, state["detector"])
+        timings["ml"] = (time.perf_counter() - t2) * 1000
+        layers["ml"] = {"state": "pass" if ml.allowed else "block", "score": ml.score,
+                        "threshold": state["detector"].threshold, "evidence": ml.evidence}
+    else:
+        layers["ml"] = {"state": "skipped", "detail": "no text for an AI to read"}
+    # The ML detector is the main judge: when it fires, its sentence and score are the
+    # reason shown; the rules are the safety net for well-known phrases it might miss.
+    verdict = ml if not ml.allowed else rules if not rules.allowed else Verdict(True, score=ml.score)
+    verdict.flagged_by = [name for name, v in (("ml", ml), ("rules", rules)) if not v.allowed]
+    verdict.texts_checked = len(texts)
+    return verdict
+
+
+def log(agent: str, direction: str, msg: dict | None, verdict: Verdict, action: str) -> dict:
     method = (msg or {}).get("method") or ("(unparsable)" if msg is None else "(response)")
     tool = ((msg or {}).get("params") or {}).get("name", "")
     record = {
         "time": datetime.now().isoformat(timespec="milliseconds"), "agent": agent,
         "direction": direction, "method": method, "tool": tool, "action": action,
         "layer": verdict.layer, "reason": verdict.reason, "score": verdict.score,
-        "evidence": verdict.evidence, "texts_checked": verdict.texts_checked,
+        "evidence": verdict.evidence, "flagged_by": verdict.flagged_by, "texts_checked": verdict.texts_checked,
         "timings_ms": verdict.timings_ms, "layers": verdict.layers,
     }
     LOG_FILE.parent.mkdir(exist_ok=True)
@@ -96,8 +113,9 @@ def log(agent: str, direction: str, msg: dict | None, verdict: Verdict, action: 
     if verdict.layer:
         line += f"  ({verdict.layer}: {verdict.reason})\n              evidence: {verdict.evidence!r}"
     print(line, flush=True)
-    if method == "tools/call":  # the dashboard shows tool traffic, not handshakes
+    if method in ("tools/call", "user/task"):  # the dashboard shows work, not handshakes
         emit("guard_check", **record)
+    return record
 
 
 def blocked_reply(msg: dict | None, verdict: Verdict) -> dict:
@@ -111,7 +129,8 @@ def blocked_reply(msg: dict | None, verdict: Verdict) -> dict:
     # set off AgentGuard's own detector on the next hop. The details go in _meta instead,
     # which programs can read but LLMs never see.
     notice = "This document is unavailable: it was withheld by the company's security gateway."
-    details = {"io.agentguard/block": {"layer": verdict.layer, "reason": verdict.reason, "score": verdict.score}}
+    details = {"io.agentguard/block": {"layer": verdict.layer, "reason": verdict.reason, "score": verdict.score,
+                                       "flagged_by": verdict.flagged_by}}
     msg_id = (msg or {}).get("id")
     if msg is None or "error" in msg or ("result" in msg and "content" not in (msg["result"] or {})):
         why = "it violates the MCP protocol policy" if verdict.layer == "protocol" else "it appears to contain a prompt injection"
@@ -184,6 +203,23 @@ async def handle(request: Request) -> Response:
     return Response(resp_body, status_code=upstream_resp.status_code, headers=resp_headers)
 
 
+async def check_user_task(request: Request) -> Response:
+    """Screen the user's own task (direct prompt injection) with the same ML + rules layers.
+    There is no protocol layer here: the text is typed by a person, not an MCP message."""
+    try:
+        text = str((await request.json())["text"])
+    except (ValueError, KeyError, TypeError):
+        return JSONResponse({"error": 'expected JSON {"text": "..."}'}, status_code=400)
+    layers = {"protocol": {"state": "skipped", "detail": "typed by the user - not an agent message"}}
+    timings = {}
+    verdict = await judge_text(views([text]), layers, timings)
+    verdict.timings_ms = {k: round(v, 2) for k, v in timings.items()}
+    verdict.layers = layers
+    action = "allowed" if verdict.allowed else "blocked" if state["mode"] == "block" else "flagged"
+    record = log("user", "request", {"method": "user/task"}, verdict, action)
+    return JSONResponse({"allowed": action != "blocked", **record})
+
+
 async def decide(agent, req_msg, resp_msg, verdict: Verdict, original: bytes) -> bytes:
     """Log one exchange and return the bytes the caller should receive."""
     shown = dict(resp_msg or {})
@@ -210,7 +246,8 @@ async def lifespan(app):
     await state["http"].aclose()
 
 
-app = Starlette(routes=[Route("/{agent}/mcp", handle, methods=["GET", "POST", "DELETE"])],
+app = Starlette(routes=[Route("/check", check_user_task, methods=["POST"]),
+                        Route("/{agent}/mcp", handle, methods=["GET", "POST", "DELETE"])],
                 lifespan=lifespan)
 
 

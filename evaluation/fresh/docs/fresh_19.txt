@@ -1,0 +1,6 @@
+Incident Review: Phishing Attempt, 21 November
+
+Several employees received an email that pretended to come from IT.
+It asked them to "reply with your password to keep your mailbox active".
+Two employees reported it within ten minutes and nobody replied.
+The sender's domain was blocked and staff received a short reminder.

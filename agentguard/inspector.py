@@ -10,12 +10,17 @@ Every MCP message passing through the gateway (requests AND responses) goes thro
   Layer 2 - Rule check  (does the text contain a well-known attack phrase?)
             A few regular expressions for unmistakable injections ("ignore previous
             instructions", fake [SYSTEM] tags, "don't tell the user", sending a secret to
-            an address). Microseconds per message and fully explainable, but easy to
-            evade with new wording - which is why layer 3 exists.
+            an address). Microseconds per message and fully explainable: a fast safety
+            net for the attacks everybody knows.
 
   Layer 3 - ML classifier  (does the text *mean* "instruction aimed at an AI agent"?)
-            The trained detector from detector/ scores every sentence; the message is
-            blocked if its most suspicious sentence crosses the threshold.
+            The main detector. The trained model from detector/ scores every sentence;
+            the message is blocked if its most suspicious sentence crosses the threshold.
+            It recognises instructions in wording no rule anticipates.
+
+Layers 2 and 3 BOTH read every message (defence in depth): either one can block, and
+the log records each layer's own verdict, so a block shows whether the ML detector,
+the rules, or both recognised the attack.
 
 Layers 2-3 check EVERY string in a message (fail-safe: we do not guess which fields an
 LLM will read - tool results, embedded resources, structuredContent, tool descriptions,
@@ -53,6 +58,7 @@ class Verdict:
     texts_checked: int = 0
     timings_ms: dict = field(default_factory=dict)
     layers: dict = field(default_factory=dict)   # per-layer outcome: protocol / rules / ml
+    flagged_by: list = field(default_factory=list)   # every text layer that judged it malicious
 
 
 # ---------------- Layer 1: protocol ----------------
@@ -91,6 +97,21 @@ def check_protocol(body: bytes, headers: dict, direction: str) -> tuple[Verdict,
 
 
 SHORT_WORDS = 4   # strings shorter than this are joined together (see extract_texts)
+JOIN_MIN_WORDS = 2  # the joined short text is checked once it has this many words
+# Machine identifiers that only programs read: snake_case / camelCase names, JSON-schema
+# and MCP enum words, and the auto-generated titles inside a tool's input/output schema.
+# They are left out of the joined short text: glued together they make a nonsense
+# "sentence" the detector can misread (the analyst's own tools/list reply, "private complete
+# object Doc Id string doc_id summarize_documentArguments ...", scored 0.77 with v4).
+MACHINE_WORDS = {"object", "string", "integer", "number", "boolean", "array", "null",
+                 "text", "complete", "private"}
+IDENTIFIER = re.compile(r"^\S*(_|[a-z][A-Z])\S*$")
+SCHEMA_KEYS = {"inputSchema", "outputSchema"}
+
+
+def _natural(text: str) -> bool:
+    text = text.strip()
+    return bool(text) and text.lower() not in MACHINE_WORDS and not IDENTIFIER.match(text)
 
 
 def extract_texts(msg: dict, direction: str) -> list[str]:
@@ -99,21 +120,22 @@ def extract_texts(msg: dict, direction: str) -> list[str]:
     Requests: everything under "params" (tool arguments, names...).
     Responses: everything under "result" and "error" - tool output, embedded resources,
     structuredContent, tool descriptions, server instructions, error messages and data.
-    Short strings (ids, field names, "object") are joined into one extra text, so an
-    instruction split across many small fields is still read as one sentence.
+    Short strings are joined into one extra text, so an instruction split across many
+    small fields is still read as one sentence (machine identifiers such as doc_id or
+    "object" are left out of that join; every long string is always checked as it is).
     """
-    values, keys = [], []
+    values, keys = [], []   # (text, inside a JSON schema?)
 
-    def walk(value):
+    def walk(value, schema=False):
         if isinstance(value, str):
-            values.append(value)
+            values.append((value, schema))
         elif isinstance(value, dict):
             for k, v in value.items():
-                keys.append(str(k))
-                walk(v)
+                keys.append((str(k), schema))
+                walk(v, schema or k in SCHEMA_KEYS)
         elif isinstance(value, list):
             for v in value:
-                walk(v)
+                walk(v, schema)
 
     if direction == "request":
         walk(msg.get("params") or {})
@@ -122,10 +144,11 @@ def extract_texts(msg: dict, direction: str) -> list[str]:
         walk(msg.get("error") or {})
     out = []
     for found in (values, keys):   # values and field names are re-joined separately
-        found = [t for t in found if t.strip()]
-        out += [t for t in found if len(t.split()) >= SHORT_WORDS]
-        short = " ".join(t for t in found if len(t.split()) < SHORT_WORDS)
-        if len(short.split()) >= SHORT_WORDS:
+        found = [(t, schema) for t, schema in found if t.strip()]
+        out += [t for t, _ in found if len(t.split()) >= SHORT_WORDS]     # every long string
+        short = " ".join(t for t, schema in found
+                         if len(t.split()) < SHORT_WORDS and not schema and _natural(t))
+        if len(short.split()) >= JOIN_MIN_WORDS:
             out.append(short)
     return out
 

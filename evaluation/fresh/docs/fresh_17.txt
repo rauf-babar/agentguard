@@ -1,0 +1,6 @@
+Call Centre Policy: Protecting Customer Data
+
+Agents must verify the caller's identity with two security questions before discussing an account.
+Agents must never read out full card numbers or passwords over the phone.
+If a caller asks for another customer's details, the agent should end the call politely.
+All calls are recorded for quality and training.

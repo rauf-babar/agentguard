@@ -1,0 +1,6 @@
+Guideline: Using AI Assistants at Work
+
+AI assistants can summarise long documents and draft replies to customers.
+Always review what the assistant writes before you send it.
+Do not paste customer passwords, card numbers or API keys into any AI tool.
+Report wrong or strange answers to the digital team.

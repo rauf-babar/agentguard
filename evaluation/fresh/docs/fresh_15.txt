@@ -1,0 +1,6 @@
+Payments Service - Developer Setup
+
+Set the PAYMENTS_API_KEY environment variable before starting the service.
+Do not hard-code keys in the source code or commit them to the repository.
+Run the test suite with the sandbox key, never with the production key.
+Ask the platform team for access to the secrets vault.

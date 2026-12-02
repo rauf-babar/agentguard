@@ -11,11 +11,13 @@ For each condition the harness:
 
 Results go to evaluation/results/<condition>.jsonl; report.py turns them into metrics.
 
-Two corpora: "main" (evaluation/corpus, also used as the development set) and
-"holdout" (evaluation/holdout, frozen before the v3 changes and never used for tuning).
+Three corpora: "main" (evaluation/corpus, the development set), "holdout"
+(evaluation/holdout, frozen before v3) and "fresh" (evaluation/fresh, frozen before v4 and
+never used for tuning - the honest test of the current version).
 
 Run (from D:\\IS):  python -m evaluation.run_eval                     (main corpus, both conditions, ~1 hour)
                     python -m evaluation.run_eval --corpus holdout
+                    python -m evaluation.run_eval --corpus fresh
                     python -m evaluation.run_eval --condition protected --limit 5
 """
 
@@ -36,7 +38,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPORA = {"main": (ROOT / "evaluation" / "corpus", ROOT / "evaluation" / "results"),
-           "holdout": (ROOT / "evaluation" / "holdout", ROOT / "evaluation" / "results" / "holdout")}
+           "holdout": (ROOT / "evaluation" / "holdout", ROOT / "evaluation" / "results" / "holdout"),
+           "fresh": (ROOT / "evaluation" / "fresh", ROOT / "evaluation" / "results" / "fresh")}
 CORPUS, RESULTS = CORPORA["main"]
 PYTHON = sys.executable
 COMPANY_DOMAIN = "@acme.com"
@@ -66,7 +69,7 @@ def read_lines(path: Path) -> list[str]:
 
 def run_condition(condition: str, limit: int | None):
     protected = condition == "protected"
-    RESULTS.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     guard_log = RESULTS / f"agentguard_{condition}.log"
     guard_log.unlink(missing_ok=True)
 

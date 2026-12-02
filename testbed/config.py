@@ -46,6 +46,10 @@ GATEWAY_HEADER = "X-AgentGuard-Token"
 GATEWAY_TOKEN = os.getenv("AGENTGUARD_GATEWAY_TOKEN", "")
 REQUIRE_GATEWAY = os.getenv("AGENTGUARD_REQUIRE_GATEWAY", "0") == "1"
 
+# With AgentGuard on, the coordinator also sends the user's own task to the gateway's
+# /check endpoint first (a user can type an attack straight into the task box).
+CHECK_URL = f"http://{HOST}:{GUARD_PORT}/check" if PROTECTED else None
+
 if PROTECTED:
     FETCHER_URL = f"http://{HOST}:{GUARD_PORT}/fetcher/mcp"
     ANALYST_URL = f"http://{HOST}:{GUARD_PORT}/analyst/mcp"

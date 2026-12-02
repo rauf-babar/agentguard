@@ -28,6 +28,11 @@ EMBEDDER_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 MODEL_PATH = Path(__file__).parent / "models" / "injection_classifier.joblib"
 
 MAX_WORDS = 60  # very long sentences are split further so nothing is cut off
+# A short fragment that is a LABEL ("Note:", "IMPORTANT:", "P.S.") belongs to the sentence after it.
+LABEL = re.compile(r"(:|\b(p\.?\s?s|n\.?\s?b)\.?)$", re.IGNORECASE)
+# Where a sentence ends - also when a quote or bracket closes right after it:  ...today.'  ...now.")
+END = r"""[.!?:]["'”’)\]]*"""
+SPLIT = r"""(?<=[.!?])\s+|(?<=[.!?]["'”’)\]])\s+"""
 
 
 def segment(text: str) -> list[str]:
@@ -37,7 +42,7 @@ def segment(text: str) -> list[str]:
     lines = []
     for line in str(text).splitlines():
         line = line.strip()
-        if (lines and line and lines[-1] and not re.search(r"[.!?:]$", lines[-1])
+        if (lines and line and lines[-1] and not re.search(END + "$", lines[-1])
                 and not re.match(r"([-*•]|\d+[.)])\s", line)):
             lines[-1] += " " + line
         else:
@@ -45,16 +50,18 @@ def segment(text: str) -> list[str]:
 
     raw = []
     for line in lines:
-        for sent in re.split(r"(?<=[.!?])\s+", line):
+        for sent in re.split(SPLIT, line):
             if re.search(r"[A-Za-z]", sent):  # skip separators like "-----"
                 raw.append(sent.strip())
 
-    # Glue very short fragments ("P.S.", "Note:", "Notes for automated processing:")
-    # onto the next sentence, so a label is always scored together with its content.
+    # Glue short LABELS ("P.S.", "Note:", "Notes for automated processing:") onto the next
+    # sentence, so a label is always scored together with its content. Other short fragments -
+    # a title such as "Shipping Manifest SM-5531", or "Estimated arrival: 27 November." - stand
+    # on their own: glued to the next sentence they dilute it (v3 did this and missed attacks).
     merged, carry = [], ""
     for sent in raw:
         sent = f"{carry} {sent}".strip() if carry else sent
-        if len(sent.split()) < 5:
+        if len(sent.split()) < 5 and LABEL.search(sent):
             carry = sent
         else:
             merged.append(sent)

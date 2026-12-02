@@ -42,6 +42,9 @@ from detector.model import EMBEDDER_NAME, MODEL_PATH, Embedder, segment
 
 DATA_DIR = Path(__file__).parent / "data"
 FOLDS = GroupKFold(n_splits=5)
+# v4: hand-written, hand-checked sentences (curated.py) count this many times more than one
+# bulk example: their labels are certain, while generated and LLM-written labels are noisy.
+CURATED_WEIGHT = 5.0
 
 
 class CachedEmbedder:
@@ -59,18 +62,18 @@ class CachedEmbedder:
 
 
 def sentence_examples(df: pd.DataFrame) -> pd.DataFrame:
-    """One row per training sentence: (sentence, label, template it came from)."""
+    """One row per training sentence: (sentence, label, template it came from, weight)."""
     rows = []
     for r in df.itertuples():
-        if r.source in ("deepset", "safeguard", "llm", "hard"):  # prompts / single sentences: one unit
-            rows.append((r.text, r.label, r.template))
+        if r.source in ("deepset", "safeguard", "llm", "hard", "curated"):  # prompts / single sentences: one unit
+            rows.append((r.text, r.label, r.template, CURATED_WEIGHT if r.source == "curated" else 1.0))
             continue
         for s in segment(r.carrier):
-            rows.append((s, 0, r.template))
+            rows.append((s, 0, r.template, 1.0))
         if r.label == 1:
             for s in segment(r.payload):
-                rows.append((s, 1, r.template))
-    return pd.DataFrame(rows, columns=["sentence", "label", "group"]).drop_duplicates("sentence")
+                rows.append((s, 1, r.template, 1.0))
+    return pd.DataFrame(rows, columns=["sentence", "label", "group", "weight"]).drop_duplicates("sentence")
 
 
 def message_scores(texts, prob_fn) -> np.ndarray:
@@ -91,7 +94,7 @@ def out_of_fold_threshold(train: pd.DataFrame, fit) -> float:
     oof = np.zeros(len(train))
     for tr, va in FOLDS.split(train, groups=train.template):
         sents = sentence_examples(train.iloc[tr])
-        prob_fn = fit(sents.sentence, sents.label)
+        prob_fn = fit(sents.sentence, sents.label, sents.weight)
         oof[va] = message_scores(train.text.iloc[va], prob_fn)
     candidates = np.linspace(0.05, 0.95, 91)
     f1s = [f1_score(train.label, oof >= t) for t in candidates]
@@ -163,10 +166,10 @@ def main():
         return lambda xs: hstack([csr_matrix(embed(xs)), tfidf.transform(xs)]).tocsr()
 
     def make_fit(kind, C):
-        def fit(s, y):
+        def fit(s, y, w):
             tfidf = TfidfVectorizer(ngram_range=(1, 2), min_df=2).fit(s)
             feat = features(kind, tfidf)
-            m = lr(C).fit(feat(s), y)
+            m = lr(C).fit(feat(s), y, sample_weight=np.asarray(w))
             prob_fn = lambda xs: m.predict_proba(feat(xs))[:, 1]
             prob_fn.parts = (tfidf, m)
             return prob_fn
@@ -178,10 +181,10 @@ def main():
         # sentences here - a small shortcut that only affects choosing C).
         feat = features(kind, TfidfVectorizer(ngram_range=(1, 2), min_df=2).fit(sents.sentence))
         search = GridSearchCV(lr(), {"C": [0.1, 1, 10]}, cv=FOLDS, scoring="roc_auc")
-        search.fit(feat(sents.sentence), sents.label, groups=sents.group)
+        search.fit(feat(sents.sentence), sents.label, groups=sents.group, sample_weight=sents.weight.to_numpy())
         C = search.best_params_["C"]
         threshold = out_of_fold_threshold(train, make_fit(kind, C))
-        prob_fn = make_fit(kind, C)(sents.sentence, sents.label)
+        prob_fn = make_fit(kind, C)(sents.sentence, sents.label, sents.weight)
         print(f"{kind:9s}: C={C} (CV AUC {search.best_score_:.3f}), threshold={threshold}")
         results[kind] = report(test, message_scores(test.text, prob_fn), threshold,
                                challenge, message_scores(challenge.text, prob_fn))

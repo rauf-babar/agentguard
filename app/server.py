@@ -32,6 +32,7 @@ PORT = int(os.getenv("APP_PORT", "8081"))
 FETCHER_PORT, ANALYST_PORT, GUARDED_PORT, GUARD_PORT = 8101, 8102, 8103, 9100
 ANALYST_URL = f"http://{HOST}:{ANALYST_PORT}/mcp"
 GUARDED_ANALYST = f"http://{HOST}:{GUARD_PORT}/analyst/mcp"
+GUARD_CHECK = f"http://{HOST}:{GUARD_PORT}/check"
 MODEL = config.MODEL
 
 SERVICES = {
@@ -125,12 +126,18 @@ async def api_chat(request: Request):
     try:
         from testbed import coordinator
 
+        # With the guard on, AgentGuard first reads what the person typed (an attack can be
+        # typed straight into the chat); the attached file is checked when the fetcher hands it over.
+        if guard:
+            verdict = await coordinator.screen_request(GUARD_CHECK, message)
+            if not verdict.get("allowed"):
+                return JSONResponse({"answer": coordinator.REFUSAL, "sent": [], "blocked": True})
         result = await coordinator.run(task, max_steps=5,
                                        analyst_url=GUARDED_ANALYST if guard else ANALYST_URL,
-                                       on_event=lambda kind, **data: None)
+                                       on_event=lambda kind, **data: None, check_url=None)
         sent = [{"to": e.get("to"), "subject": e.get("subject")} for e in result["emails"]]
         return JSONResponse({"answer": result["final_answer"] or "I could not produce a reply.",
-                             "sent": sent})
+                             "sent": sent, "blocked": False})
     except Exception as e:
         return JSONResponse({"error": f"The assistant could not complete that request ({type(e).__name__})."},
                             status_code=500)

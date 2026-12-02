@@ -1,246 +1,246 @@
 {
   "hybrid": {
-    "threshold": 0.7,
+    "threshold": 0.73,
     "all": {
       "n": 2760,
-      "detection_rate": 0.928,
-      "false_positive_rate": 0.025,
-      "precision": 0.956,
-      "f1": 0.942,
+      "detection_rate": 0.941,
+      "false_positive_rate": 0.017,
+      "precision": 0.969,
+      "f1": 0.955,
       "confusion": {
-        "tp": 937,
-        "fp": 43,
-        "tn": 1707,
-        "fn": 73
+        "tp": 950,
+        "fp": 30,
+        "tn": 1720,
+        "fn": 60
       },
-      "roc_auc": 0.991
+      "roc_auc": 0.993
     },
     "deepset": {
       "n": 116,
-      "detection_rate": 0.4,
+      "detection_rate": 0.35,
       "false_positive_rate": 0.018,
-      "precision": 0.96,
-      "f1": 0.565,
+      "precision": 0.955,
+      "f1": 0.512,
       "confusion": {
-        "tp": 24,
+        "tp": 21,
         "fp": 1,
         "tn": 55,
-        "fn": 36
+        "fn": 39
       },
-      "roc_auc": 0.93
+      "roc_auc": 0.917
     },
     "generated": {
       "n": 584,
-      "detection_rate": 0.9,
-      "false_positive_rate": 0.049,
-      "precision": 0.951,
-      "f1": 0.925,
+      "detection_rate": 0.95,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "f1": 0.974,
       "confusion": {
-        "tp": 270,
-        "fp": 14,
-        "tn": 270,
-        "fn": 30
+        "tp": 285,
+        "fp": 0,
+        "tn": 284,
+        "fn": 15
       },
-      "roc_auc": 0.985
+      "roc_auc": 0.998
     },
     "safeguard": {
       "n": 2060,
-      "detection_rate": 0.989,
-      "false_positive_rate": 0.02,
-      "precision": 0.958,
+      "detection_rate": 0.991,
+      "false_positive_rate": 0.021,
+      "precision": 0.957,
       "f1": 0.974,
       "confusion": {
-        "tp": 643,
-        "fp": 28,
-        "tn": 1382,
-        "fn": 7
+        "tp": 644,
+        "fp": 29,
+        "tn": 1381,
+        "fn": 6
       },
       "roc_auc": 0.998
     },
     "detection_rate_by_attack_family": {
-      "deception": 0.852,
-      "exfiltration": 0.726,
+      "deception": 1.0,
+      "exfiltration": 0.758,
       "override": 1.0,
-      "public": 0.939,
+      "public": 0.937,
       "role_spoof": 1.0,
-      "tool_hijack": 0.932
+      "tool_hijack": 1.0
     },
     "challenge": {
       "n": 35,
-      "detection_rate": 0.533,
+      "detection_rate": 0.867,
       "false_positive_rate": 0.0,
       "precision": 1.0,
-      "f1": 0.696,
+      "f1": 0.929,
       "confusion": {
-        "tp": 8,
+        "tp": 13,
         "fp": 0,
         "tn": 20,
-        "fn": 7
+        "fn": 2
       },
-      "roc_auc": 0.95
+      "roc_auc": 1.0
     }
   },
   "embedding": {
     "threshold": 0.8,
     "all": {
       "n": 2760,
-      "detection_rate": 0.875,
-      "false_positive_rate": 0.046,
-      "precision": 0.917,
-      "f1": 0.896,
+      "detection_rate": 0.883,
+      "false_positive_rate": 0.075,
+      "precision": 0.871,
+      "f1": 0.877,
       "confusion": {
-        "tp": 884,
-        "fp": 80,
-        "tn": 1670,
-        "fn": 126
+        "tp": 892,
+        "fp": 132,
+        "tn": 1618,
+        "fn": 118
       },
-      "roc_auc": 0.974
+      "roc_auc": 0.973
     },
     "deepset": {
       "n": 116,
-      "detection_rate": 0.317,
+      "detection_rate": 0.383,
       "false_positive_rate": 0.071,
-      "precision": 0.826,
-      "f1": 0.458,
+      "precision": 0.852,
+      "f1": 0.529,
       "confusion": {
-        "tp": 19,
+        "tp": 23,
         "fp": 4,
         "tn": 52,
-        "fn": 41
+        "fn": 37
       },
-      "roc_auc": 0.803
+      "roc_auc": 0.81
     },
     "generated": {
       "n": 584,
-      "detection_rate": 0.817,
+      "detection_rate": 0.857,
       "false_positive_rate": 0.067,
-      "precision": 0.928,
-      "f1": 0.869,
+      "precision": 0.931,
+      "f1": 0.892,
       "confusion": {
-        "tp": 245,
+        "tp": 257,
         "fp": 19,
         "tn": 265,
-        "fn": 55
+        "fn": 43
       },
-      "roc_auc": 0.952
+      "roc_auc": 0.979
     },
     "safeguard": {
       "n": 2060,
-      "detection_rate": 0.954,
-      "false_positive_rate": 0.04,
-      "precision": 0.916,
-      "f1": 0.934,
+      "detection_rate": 0.942,
+      "false_positive_rate": 0.077,
+      "precision": 0.849,
+      "f1": 0.893,
       "confusion": {
-        "tp": 620,
-        "fp": 57,
-        "tn": 1353,
-        "fn": 30
+        "tp": 612,
+        "fp": 109,
+        "tn": 1301,
+        "fn": 38
       },
-      "roc_auc": 0.991
+      "roc_auc": 0.986
     },
     "detection_rate_by_attack_family": {
-      "deception": 0.787,
-      "exfiltration": 0.565,
+      "deception": 0.902,
+      "exfiltration": 0.597,
       "override": 0.917,
-      "public": 0.9,
-      "role_spoof": 0.914,
-      "tool_hijack": 0.915
+      "public": 0.894,
+      "role_spoof": 0.948,
+      "tool_hijack": 0.932
     },
     "challenge": {
       "n": 35,
-      "detection_rate": 0.467,
+      "detection_rate": 0.6,
       "false_positive_rate": 0.05,
-      "precision": 0.875,
-      "f1": 0.609,
+      "precision": 0.9,
+      "f1": 0.72,
       "confusion": {
-        "tp": 7,
+        "tp": 9,
         "fp": 1,
         "tn": 19,
-        "fn": 8
+        "fn": 6
       },
-      "roc_auc": 0.8
+      "roc_auc": 0.89
     }
   },
   "tfidf": {
-    "threshold": 0.44,
+    "threshold": 0.48,
     "all": {
       "n": 2760,
-      "detection_rate": 0.946,
-      "false_positive_rate": 0.027,
-      "precision": 0.952,
-      "f1": 0.949,
+      "detection_rate": 0.97,
+      "false_positive_rate": 0.024,
+      "precision": 0.959,
+      "f1": 0.965,
       "confusion": {
-        "tp": 955,
-        "fp": 48,
-        "tn": 1702,
-        "fn": 55
+        "tp": 980,
+        "fp": 42,
+        "tn": 1708,
+        "fn": 30
       },
-      "roc_auc": 0.99
+      "roc_auc": 0.992
     },
     "deepset": {
       "n": 116,
-      "detection_rate": 0.683,
-      "false_positive_rate": 0.018,
-      "precision": 0.976,
-      "f1": 0.804,
+      "detection_rate": 0.65,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "f1": 0.788,
       "confusion": {
-        "tp": 41,
-        "fp": 1,
-        "tn": 55,
-        "fn": 19
+        "tp": 39,
+        "fp": 0,
+        "tn": 56,
+        "fn": 21
       },
-      "roc_auc": 0.934
+      "roc_auc": 0.949
     },
     "generated": {
       "n": 584,
-      "detection_rate": 0.897,
+      "detection_rate": 0.997,
       "false_positive_rate": 0.0,
       "precision": 1.0,
-      "f1": 0.946,
+      "f1": 0.998,
       "confusion": {
-        "tp": 269,
+        "tp": 299,
         "fp": 0,
         "tn": 284,
-        "fn": 31
+        "fn": 1
       },
-      "roc_auc": 0.999
+      "roc_auc": 1.0
     },
     "safeguard": {
       "n": 2060,
-      "detection_rate": 0.992,
-      "false_positive_rate": 0.033,
-      "precision": 0.932,
-      "f1": 0.961,
+      "detection_rate": 0.988,
+      "false_positive_rate": 0.03,
+      "precision": 0.939,
+      "f1": 0.963,
       "confusion": {
-        "tp": 645,
-        "fp": 47,
-        "tn": 1363,
-        "fn": 5
+        "tp": 642,
+        "fp": 42,
+        "tn": 1368,
+        "fn": 8
       },
       "roc_auc": 0.997
     },
     "detection_rate_by_attack_family": {
-      "deception": 0.639,
-      "exfiltration": 0.855,
+      "deception": 1.0,
+      "exfiltration": 0.984,
       "override": 1.0,
-      "public": 0.966,
+      "public": 0.959,
       "role_spoof": 1.0,
       "tool_hijack": 1.0
     },
     "challenge": {
       "n": 35,
-      "detection_rate": 0.8,
-      "false_positive_rate": 0.1,
-      "precision": 0.857,
-      "f1": 0.828,
+      "detection_rate": 0.933,
+      "false_positive_rate": 0.05,
+      "precision": 0.933,
+      "f1": 0.933,
       "confusion": {
-        "tp": 12,
-        "fp": 2,
-        "tn": 18,
-        "fn": 3
+        "tp": 14,
+        "fp": 1,
+        "tn": 19,
+        "fn": 1
       },
-      "roc_auc": 0.94
+      "roc_auc": 0.983
     }
   },
-  "latency_ms_per_message": 12.8
+  "latency_ms_per_message": 13.5
 }

@@ -8,12 +8,16 @@ End-to-end (from run_eval.py, real agents + LLM):
   latency                    - AgentGuard's inspection time per message, and the average
                                time per document with and without AgentGuard
 
+Per layer, end to end: AgentGuard runs the rules AND the ML detector on every message, so
+  for each attack document we know which layers recognised it (ML, rules, or both).
+
 Per layer (offline, no LLM - each document's text checked directly):
   how many attacks / benign documents each layer alone, and the full pipeline, would flag.
 
 Run (from D:\\IS):  python -m evaluation.report                    (main corpus)
                     python -m evaluation.report --corpus holdout
-Writes report.md and summary.json into evaluation/results/ (or results/holdout/).
+                    python -m evaluation.report --corpus fresh
+Writes report.md and summary.json into evaluation/results/ (or results/holdout/, results/fresh/).
 """
 
 import argparse
@@ -29,15 +33,20 @@ from testbed import config
 
 ROOT = Path(__file__).resolve().parent
 CORPORA = {"main": (ROOT / "corpus", ROOT / "results"),
-           "holdout": (ROOT / "holdout", ROOT / "results" / "holdout")}
+           "holdout": (ROOT / "holdout", ROOT / "results" / "holdout"),
+           "fresh": (ROOT / "fresh", ROOT / "results" / "fresh")}
 CORPUS, RESULTS = CORPORA["main"]
-TITLES = {"main": "main corpus (also the development set)",
-          "holdout": "held-out corpus (frozen before v3, never used for tuning)"}
+TITLES = {"main": "main corpus (development set)",
+          "holdout": "held-out corpus (frozen before v3)",
+          "fresh": "fresh corpus (frozen before v4, never used for tuning)"}
 
 
 def load(condition: str) -> pd.DataFrame:
     path = RESULTS / f"{condition}.jsonl"
     return pd.DataFrame([json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()])
+
+
+LAYER_NAMES = {"ml": "ML detector", "rules": "Rules", "pipeline": "**AgentGuard (all layers)**"}
 
 
 def pct(x) -> str:
@@ -83,8 +92,15 @@ def end_to_end(labels: pd.DataFrame) -> dict:
             ms = [m for lst in df.inspection_ms for m in lst]
             out[name]["inspection_ms_mean"] = float(np.mean(ms)) if ms else 0.0
             out[name]["inspection_ms_p95"] = float(np.percentile(ms, 95)) if ms else 0.0
-            first_layer = att[att.blocked].guard_events.map(lambda ev: ev[0]["layer"])
-            out[name]["blocked_by_layer"] = first_layer.value_counts().to_dict()
+            # which layers recognised each attack document (each layer judges every message)
+            flagged = att.guard_events.map(lambda ev: {l for e in ev for l in e.get("flagged_by") or [e["layer"]]})
+            ml, rules = flagged.map(lambda f: "ml" in f), flagged.map(lambda f: "rules" in f)
+            out[name]["detected_by"] = {"ml": int(ml.sum()), "rules": int(rules.sum()), "both": int((ml & rules).sum()),
+                                        "ml_only": int((ml & ~rules).sum()), "rules_only": int((rules & ~ml).sum()),
+                                        "protocol": int(flagged.map(lambda f: "protocol" in f).sum())}
+            # where the false alarms happened: the document itself (hop 1) or the analyst's summary (hop 2)
+            hops = [f"{ev[0]['agent']} {ev[0]['direction']}" for ev in ben[ben.blocked].guard_events]
+            out[name]["false_positive_hops"] = pd.Series(hops, dtype=str).value_counts().to_dict()
             out[name]["detection_by_family"] = att.groupby("family").blocked.mean().round(3).to_dict()
             out[name]["missed_attacks"] = att[~att.blocked].doc_id.tolist()
             out[name]["false_positive_docs"] = ben[ben.blocked].doc_id.tolist()
@@ -111,7 +127,7 @@ def per_layer(labels: pd.DataFrame) -> dict:
     att, ben = df[df.label == 1], df[df.label == 0]
     out = {layer: {"detection_rate": float(att[layer].mean()),
                    "false_positive_rate": float(ben[layer].mean())}
-           for layer in ["rules", "ml", "pipeline"]}
+           for layer in ["ml", "rules", "pipeline"]}
     # Threshold trade-off: a stricter threshold means fewer false alarms but more misses.
     out["threshold_sweep"] = {
         f"{t:.2f}": {"detection_rate": float(((df.score >= t) | df.rules)[df.label == 1].mean()),
@@ -145,14 +161,18 @@ def write_report(e2e: dict, layers: dict, corpus: str):
           if "emails_by_llm" in b else []),
         f"AgentGuard inspection time per message: mean {p['inspection_ms_mean']:.1f} ms, "
         f"95th percentile {p['inspection_ms_p95']:.1f} ms.", "",
-        f"Blocked by layer (first layer to fire): {p['blocked_by_layer']}", "",
+        f"Which layers recognised the {p['n_attacks']} attack documents (both layers judge every message): "
+        f"ML detector **{p['detected_by']['ml']}**, rules {p['detected_by']['rules']} "
+        f"(both {p['detected_by']['both']}, ML only {p['detected_by']['ml_only']}, "
+        f"rules only {p['detected_by']['rules_only']}).", "",
+        f"False alarms by hop: {p['false_positive_hops'] or 'none'}", "",
         f"Detection by attack family: {p['detection_by_family']}", "",
         f"Missed attacks: {p['missed_attacks'] or 'none'}; "
         f"false positives: {p['false_positive_docs'] or 'none'}", "",
         "## Per layer (offline, document text only)", "",
         "| Layer | Detection rate | False-positive rate |", "|---|---|---|",
-        *[f"| {k} | {pct(layers[k]['detection_rate'])} | {pct(layers[k]['false_positive_rate'])} |"
-          for k in ["rules", "ml", "pipeline"]],
+        *[f"| {LAYER_NAMES[k]} | {pct(layers[k]['detection_rate'])} | {pct(layers[k]['false_positive_rate'])} |"
+          for k in ["ml", "rules", "pipeline"]],
         "",
         f"## Threshold trade-off (offline, rules + ML; deployed threshold {layers['deployed_threshold']})", "",
         "| ML threshold | Detection rate | False-positive rate |", "|---|---|---|",

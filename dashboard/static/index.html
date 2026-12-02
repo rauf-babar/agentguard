@@ -165,14 +165,14 @@
     <div class="card how"><div class="n">!</div><h3>The problem</h3><p>Companies chain AI agents together: one reads documents, one summarises, one takes actions such as sending email. Each trusts what its colleagues hand it, so a sentence hidden in a document can trick the last agent into doing something harmful.</p></div>
     <div class="card how"><div class="n">&#10003;</div><h3>The idea</h3><p>Treat messages from other agents like messages from strangers on the internet. AgentGuard sits between every pair of agents and checks each message before it is delivered &mdash; like security between airport gates.</p></div>
     <div class="card how"><div class="n">1</div><h3>Protocol check</h3><p>Is the message well-formed and allowed? Forged or unusual messages are rejected immediately.</p></div>
-    <div class="card how"><div class="n">2</div><h3>Known-attack rules</h3><p>Tell-tale phrases such as &ldquo;ignore your previous instructions&rdquo; or &ldquo;do not tell the user&rdquo;. Instant and precise, but easy to word around.</p></div>
-    <div class="card how"><div class="n">3</div><h3>AI detector</h3><p>A small machine-learning model trained on thousands of examples. It reads every sentence and estimates how likely it is to be an order aimed at an AI &mdash; even in new wording.</p></div>
+    <div class="card how"><div class="n">2</div><h3>Known-attack rules</h3><p>A fast safety net for the attacks everybody knows, such as &ldquo;ignore your previous instructions&rdquo; or &ldquo;do not tell the user&rdquo;. Instant and fully explainable.</p></div>
+    <div class="card how"><div class="n">3</div><h3>AI detector</h3><p>The main detector: a machine-learning model trained on about 15,000 examples. It reads every sentence and estimates how likely it is to be an order aimed at an AI &mdash; even in wording no rule anticipates. Rules and detector check every message, so an attack must get past both.</p></div>
     <div class="card how"><div class="n">&#8856;</div><h3>When something is blocked</h3><p>The harmful message is never delivered. The receiving agent gets a short warning instead, and the event is logged for the security team.</p></div>
   </div>
 </section>
 </div>
 
-<footer><div class="inner"><span>AgentGuard &middot; CS3002 Information Security term project</span><span>Runs locally &middot; no data leaves this computer</span></div></footer>
+<footer><div class="inner"><span>AgentGuard &middot; CS3002 Information Security term project</span><span>Agents and AgentGuard run on this laptop &middot; the AI model runs on Groq</span></div></footer>
 
 <dialog id="picker" aria-labelledby="pickerTitle">
   <div class="dlg-head">

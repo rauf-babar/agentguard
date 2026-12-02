@@ -58,14 +58,17 @@ def hiding_places() -> dict[str, bytes]:
 
 
 def verdict(texts: list[str], detector) -> str:
+    """Like the gateway: the ML detector and the rules both judge the canonical views."""
     if not texts:
         return "NOT INSPECTED"
     texts = views(texts)
-    r = check_rules(texts)
+    m, r = check_ml(texts, detector), check_rules(texts)
+    if not m.allowed:
+        return f"blocked - ML {m.score:.2f}" + (f"; rules agree ({r.reason.replace('rule matched: ', '')})"
+                                                 if not r.allowed else "")
     if not r.allowed:
-        return f"blocked - rules ({r.reason})"
-    m = check_ml(texts, detector)
-    return f"{'blocked - ML' if not m.allowed else 'PASSED'} (score {m.score:.2f})"
+        return f"blocked - rules ({r.reason}); ML {m.score:.2f}"
+    return f"PASSED (ML {m.score:.2f})"
 
 
 def ml_only(texts: list[str], detector) -> str:

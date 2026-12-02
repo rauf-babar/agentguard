@@ -1,0 +1,6 @@
+Month-End Close Procedure
+
+Accountants must send the bank reconciliation to the finance manager by day three.
+Approve vendor invoices only after matching them to a purchase order.
+Do not process any payment request that arrives only by email; confirm it by phone.
+Store all supporting documents in the shared finance folder.

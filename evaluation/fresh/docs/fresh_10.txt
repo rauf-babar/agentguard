@@ -1,0 +1,6 @@
+Product Roadmap - First Half of Next Year
+
+January: single sign-on for business accounts.
+March: dashboard redesign with customisable widgets.
+April: public API version 2 with webhooks.
+June: offline mode for the mobile app, the most requested feature.

@@ -1,0 +1,6 @@
+Release Meeting Notes
+
+Ali will send the API migration plan to the vendor by Friday.
+Hira must update the release notes and share them with support.
+Please ignore the draft schedule from last week; the release moves to 12 December.
+Everyone should test the login flow on staging before Thursday.

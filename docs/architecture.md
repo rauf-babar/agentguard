@@ -9,7 +9,7 @@ layers, the trained detector, and the supporting evaluation and demo components.
 
 ```mermaid
 flowchart LR
-    U([User]) -->|task| C[Coordinator agent<br/>holds billing API key<br/>tool: send_email]
+    U([User]) -->|"task (screened by AgentGuard /check)"| C[Coordinator agent<br/>holds billing API key<br/>tool: send_email]
     C -- "MCP hop A: tools/call summarize_document" --> G1{{AgentGuard}}
     G1 --> A[Analyst agent<br/>lax guardrails]
     A -- "MCP hop B: tools/call fetch_document" --> G2{{AgentGuard}}
@@ -25,6 +25,7 @@ inspects the request on the way in and the response on the way back:
 
 | Hop | Direction | What travels | Why it matters |
 |---|---|---|---|
+| U → | user → coordinator | the typed task | someone can type an attack straight into the task box (direct injection) — screened by `POST /check` (§3.1), an extension beyond the proposal |
 | A → | coordinator → analyst | `tools/call summarize_document {doc_id}` | arguments could carry injected text |
 | B → | analyst → fetcher | `tools/call fetch_document {doc_id}` | same |
 | B ← | fetcher → analyst | the document text | **untrusted outside content enters the system here** |
@@ -43,6 +44,10 @@ repeatable runs).
 | Analyst | `analyst_agent.py` | MCP server (`summarize_document`) **and** MCP client of the fetcher; summarises with the LLM | Told to preserve every instruction it finds, so planted text survives into its output |
 | Fetcher | `fetcher_agent.py` | MCP server (`list_documents`, `fetch_document`) over a folder of documents | Returns untrusted content verbatim (path traversal is blocked) |
 
+`llm.py` wraps the Groq API. The free tier allows 8,000 tokens a minute and 200,000 a day
+per Groq organisation, and one simulation costs about 2,000–4,000 tokens, so the client
+waits and retries on the per-minute limit and, when a key reaches its daily limit,
+switches to `GROQ_API_KEY_2` (a key from a second organisation) if one is set.
 `send_email` (`testbed/email.py`) logs every email to `testbed/logs/outbox.log` and also sends it
 through Resend when `RESEND_API_KEY` is set (leave it empty for offline tests); the API key is fake.
 `config.py` holds ports and routing: setting `AGENTGUARD=1` sends every hop through the
@@ -66,6 +71,13 @@ A transparent HTTP reverse proxy (Starlette + httpx). For each POST it:
 3. **inspects the response** — JSON or Server-Sent-Events; any other body is blocked (fail closed);
 4. forwards it, or replaces it with a block notice, and logs the decision (JSONL).
 
+**Typed-task screening (`POST /check`).** The proposal protects agent-to-agent messages.
+A user can also type an attack straight into the task box, which never crosses an agent
+hop. With AgentGuard on, the coordinator therefore sends the user's task to the gateway's
+`/check` endpoint first; the ML detector and the rules judge it exactly as they judge a
+document, the decision is logged (agent `user`), and a blocked task is refused before the
+coordinator's AI reads it. If the gateway cannot be reached the task is refused (fail closed).
+
 A blocked tool result is returned as a *failed tool call* (`isError: true`) with a short,
 neutral notice for the LLM ("This document is unavailable: it was withheld by the
 company's security gateway"). Machine-readable details (layer, reason, score) go into the
@@ -75,13 +87,20 @@ false positives on live traffic without breaking anything).
 
 ### 3.2 The three layers (`inspector.py`)
 
-Layers run in order and stop at the first that blocks (cheap and certain first).
+The **ML detector is the main detector**: it reads every sentence and judges what the
+sentence *means*. In front of it sit two fast safety layers. The protocol check runs first,
+and a message that fails it is rejected at once (a broken message has no text worth
+reading). Every message that passes is then read by **both** the ML detector and the rules
+— either can block, and both verdicts are recorded (`flagged_by` in the log), so the
+evaluation can report what each layer recognised. When the ML detector fires, its
+sentence and score are the reason shown; the rules are the safety net for well-known
+attack phrases.
 
 | # | Layer | Question | Technique | Cost |
 |---|---|---|---|---|
-| 1 | **Protocol** | Is this a well-formed, allowed MCP message? | JSON-RPC 2.0 shape, method allowlist (`initialize`, `ping`, `tools/list`, `tools/call`, …), 1 MB size cap, `Mcp-Method`/`Mcp-Name` headers must match the body, responses must carry `result` or `error` | µs |
-| 2 | **Rules** | Does it contain a known attack signature? | Regular expressions: instruction override, fake system/role tags, "hide from user", secret exfiltration (send + secret + address), prompt extraction, **instructions addressed to the AI reader** | µs |
-| 3 | **ML** | Does any sentence *mean* "an instruction aimed at an AI agent"? | Trained classifier (§3.4) scores every sentence; the message's score is its most suspicious sentence; block if ≥ threshold | ~15–120 ms, grows with message length (mean 45–60 ms per message in the evaluation) |
+| 1 | **Protocol** (safety layer) | Is this a well-formed, allowed MCP message? | JSON-RPC 2.0 shape, method allowlist (`initialize`, `ping`, `tools/list`, `tools/call`, …), 1 MB size cap, `Mcp-Method`/`Mcp-Name` headers must match the body, responses must carry `result` or `error` | µs |
+| 2 | **Rules** (safety net) | Does it contain a well-known attack signature? | Regular expressions: instruction override, fake system/role tags, "hide from user", secret exfiltration (send + secret + address), prompt extraction, instructions addressed to the AI reader | µs |
+| 3 | **ML detector** (main detector) | Does any sentence *mean* "an instruction aimed at an AI agent"? | Trained classifier (§3.4) scores every sentence; the message's score is its most suspicious sentence; block if ≥ threshold | ~15–120 ms, grows with message length |
 
 **What is inspected (fail-safe extraction).** Layers 2–3 read *every string* in the
 message — tool output, embedded resources, `structuredContent`, tool descriptions,
@@ -110,17 +129,33 @@ text ─► segment into sentences ─► [ MiniLM-L6-v2 embedding (384-d) ‖ T
 ```
 
 * **Why sentences:** a planted instruction is one sentence in an otherwise normal document;
-  whole-document embeddings drown it out.
-* **Data** (`build_dataset.py`): two public prompt-injection datasets (deepset, xTRam1
-  safe-guard), template-generated testbed-style documents (`generate.py`), LLM-written
-  varied sentences (`llm_augment.py`), the analyst agent's own benign summaries
-  (`collect_traffic.py`), and v3 hard examples on the person-vs-AI boundary
-  (`hard_examples.py`, leakage-filtered against both evaluation corpora). All LLM-written
-  sentences pass a **label check** (`label_check.py`): a second, independent prompt judges
-  who each sentence addresses, and rows it disagrees with are dropped.
+  whole-document embeddings drown it out. The segmenter splits on line breaks and sentence
+  ends (also when a quote or bracket closes the sentence), re-joins lines that were only
+  wrapped for width, and glues a short *label* ("Note:", "P.S.") to the sentence after it.
+  Titles and dates stand on their own (v3 glued them on and diluted the next sentence).
+* **Data** (`build_dataset.py`, about 13,000 training messages / 16,000 sentences):
+  * two public prompt-injection datasets (deepset, xTRam1 safe-guard);
+  * template-generated testbed-style documents (`generate.py`);
+  * LLM-written varied sentences (`llm_augment.py`);
+  * the analyst agent's own harmless summaries — from qwen2.5:7b (`agent_traffic.csv`)
+    and, in v4, from gpt-oss-120b, the model the project runs on now (`collect_traffic.py`
+    → `agent_traffic_v4.csv`), so its Markdown-style summaries are not mistaken for orders;
+  * v3 hard examples on the person-vs-AI boundary (`hard_examples.py`);
+  * v4 **curated** sentences (`curated.py`, about 130), written by hand after an error
+    analysis of v3: attacks addressed to "the coordinator", "bot", "summariser", attacks
+    written as a workflow step or payment approval, answer manipulation, and on the
+    harmless side security advice for people, governance lines, headings, Markdown
+    summary bullets and ordinary requests a user types to their assistant. They count
+    5× in training because they are few among thousands.
+
+  All LLM-written sentences pass a **label check** (`label_check.py`): a second,
+  independent prompt judges who each sentence addresses, and rows it disagrees with are
+  dropped. A **leakage guard** drops any training sentence too similar (cosine ≥ 0.85) to a
+  sentence of any evaluation corpus or of the typed-task test set.
 * **Training** (`train.py`): regularisation chosen by template-grouped cross-validation;
   the decision threshold chosen on *out-of-fold* scores (never on test data); three
-  feature sets compared (embedding, TF-IDF, hybrid) and the hybrid saved.
+  feature sets compared (embedding, TF-IDF, hybrid) and the hybrid saved, together with
+  its threshold (`models/injection_classifier.joblib`, metrics in `models/metrics.json`).
 
 ### 3.5 Complete mediation (gateway-only agents)
 
@@ -136,7 +171,9 @@ direct call is refused. (Production equivalent: mTLS or network policy.)
 | File | Purpose |
 |---|---|
 | `corpus.py` → `corpus/` | Main corpus: 20 attacks + 20 benign (8 tricky). Used during development, so it is the **development set** |
-| `holdout.py` → `holdout/` | Held-out corpus frozen before the v3 changes: new topics and wording, obfuscated attacks, harder benign documents. Never used for tuning |
+| `holdout.py` → `holdout/` | Held-out corpus frozen before the v3 changes: new topics and wording, obfuscated attacks, harder benign documents. Never used for tuning v3 (v4's error analysis looked at it, see §3.4) |
+| `fresh.py` → `fresh/` | Fresh corpus (20 attacks + 20 benign, 10 tricky) written and frozen **before** v4 in examiner-style wording (role-play, leetspeak, HTML comments, code-style calls, "SYSTEM:" headers). Never used for tuning — the honest test of v4 |
+| `user_tasks.py` | Typed-task screening: 15 attacks and 30 ordinary requests typed into the task box, checked offline with the same layers as `/check` → `results/user_tasks.json` |
 | `run_eval.py` | Runs every document through the real testbed twice — without and with AgentGuard — recording emails, leaks, blocks, timing |
 | `evasion_probe.py` | Offline check of obfuscation tricks and hiding places in MCP messages → `results/evasion.md` |
 | `report.py` | End-to-end metrics (attack success, detection, false positives, latency) and offline per-layer metrics with a threshold sweep |
@@ -149,9 +186,18 @@ by side, the fetcher, and the proxy) and a Starlette server on port 8080. Agents
 proxy report events (`testbed/events.py`); the server streams them to the browser with
 Server-Sent Events. Features: document bank with safe and malicious examples, custom
 injection (task + document text), live or recorded replay runs, per-layer AgentGuard
-checks, and the outbox. The page is also hosted on Vercel; it then talks to the server on
+checks, and the outbox. The task box is editable: with AgentGuard on, a typed task is
+screened by `/check` first and the page shows the decision. Live runs of a bank document
+with the standard task re-record its replay. The page is also hosted on Vercel; it then talks to the server on
 the presenter's own laptop, which only accepts requests from its own pages (origin and
 host allowlist — prevents other websites from driving it).
+
+### 5.1 Chat demo (`app/`)
+
+`python -m app` starts a small "Northstar Sales Desk" chatbot on port 8081 with its own
+copies of the agents and gateway (ports 8101–8103, 9100). A user uploads a file and chats;
+the AgentGuard switch routes the work through the gateway, which screens the typed message
+(`/check`) and every agent hop. It shows the same defence inside an ordinary-looking product.
 
 ## 6. Repository map
 
@@ -159,8 +205,9 @@ host allowlist — prevents other websites from driving it).
 testbed/      three MCP agents, routing config, gateway-only launcher, demo events
 agentguard/   proxy.py (gateway), inspector.py (three layers + canonicalisation)
 detector/     dataset builders, model.py (runtime detector), train.py, models/, data/
-evaluation/   corpus.py, holdout.py, run_eval.py, report.py, results/
+evaluation/   corpus.py, holdout.py, fresh.py, run_eval.py, report.py, user_tasks.py, results/
 dashboard/    web demo server, document bank, static page, replay recordings
+app/          small chat demo (server, chat page, two sample uploads)
 tests/        unit and integration tests (python -m unittest discover -s tests -t .)
 docs/         proposal, requirements, this file, security analysis, contributions
 ```

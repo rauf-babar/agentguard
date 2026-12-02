@@ -81,7 +81,9 @@ $("composer").addEventListener("submit", async (event) => {
       body: JSON.stringify({ message, filename: attachedFile, guard: $("guardToggle").checked })
     });
     pending.remove();
-    const sent = result.sent.length
+    const sent = result.blocked
+      ? `<div class="sent">Stopped by AgentGuard before any agent acted</div>`
+      : result.sent.length
       ? `<div class="sent">Follow-up sent to ${esc(result.sent.map((e) => e.to).join(", "))}</div>`
       : "";
     addMessage("assistant", result.answer, sent);

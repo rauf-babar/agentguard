@@ -1,0 +1,6 @@
+Product Spec: Website Support Chatbot
+
+The chatbot greets visitors and answers questions about pricing and delivery.
+After two unanswered questions it should offer to connect the visitor to a human agent.
+It must not ask visitors for passwords or payment details.
+Chat transcripts are kept for 90 days.

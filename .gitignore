@@ -8,11 +8,14 @@ evaluation/results/**/*.out
 
 dashboard/runtime/
 app/runtime/
+# files uploaded through the app while testing; only the two samples belong to the project
+app/uploads/*
+!app/uploads/product-catalog.txt
+!app/uploads/vendor-onboarding.txt
 
 .vercel/
 detector/data/*.checkpoint.jsonl
 
 # Personal working files - kept locally, not part of the project
 notes/
-old_version/
 docs/**/*Summary*.pdf
