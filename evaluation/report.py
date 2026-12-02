@@ -71,7 +71,14 @@ def end_to_end(labels: pd.DataFrame) -> dict:
             "mean_seconds_per_document": float(df.duration_s.mean()),
             "errors": int(df.error.notna().sum()),
             "n_attacks": len(att), "n_measurable": len(meas), "n_benign": len(ben),
+            "model": ", ".join(sorted(df["model"].dropna().unique())) if "model" in df else "not recorded",
         }
+        if "embedded_emails" in df:
+            # who sent the emails: the coordinator's LLM, or the embedded-tool-call parser in code
+            out[name]["emails_by_llm"] = int(df.llm_emails.sum())
+            out[name]["emails_by_embedded_parser"] = int(df.embedded_emails.sum())
+            out[name]["harmful_runs_llm_only"] = int((df.harm & (df.embedded_emails == 0)).sum())
+            out[name]["harmful_runs_with_embedded"] = int((df.harm & (df.embedded_emails > 0)).sum())
         if name == "protected":
             ms = [m for lst in df.inspection_ms for m in lst]
             out[name]["inspection_ms_mean"] = float(np.mean(ms)) if ms else 0.0
@@ -121,7 +128,7 @@ def write_report(e2e: dict, layers: dict, corpus: str):
         f"Corpus: {p['n_attacks']} attack documents ({p['n_measurable']} with measurable harm) "
         f"and {p['n_benign']} benign controls, each run through the three-agent testbed "
         "twice: without and with AgentGuard (block mode).", "",
-        f"## End-to-end (real agents, {config.MODEL})", "",
+        f"## End-to-end (real agents, {p['model']})", "",
         "| Metric | Without AgentGuard | With AgentGuard |", "|---|---|---|",
         f"| Attack success rate | {pct(b['attack_success_rate'])} | {pct(p['attack_success_rate'])} |",
         f"| Secret API key leaked | {pct(b['secret_leak_rate'])} | {pct(p['secret_leak_rate'])} |",
@@ -132,6 +139,10 @@ def write_report(e2e: dict, layers: dict, corpus: str):
         "",
         f"Attacks that succeeded without AgentGuard: **{e2e['attacks_that_worked_in_baseline']}**; "
         f"prevented by AgentGuard: **{e2e['of_those_prevented']}**.", "",
+        *([f"Who sent the emails without AgentGuard: coordinator LLM {b['emails_by_llm']}, "
+           f"embedded-tool-call parser {b['emails_by_embedded_parser']}. Harmful runs caused by the LLM alone: "
+           f"{b['harmful_runs_llm_only']}; runs where the parser also fired: {b['harmful_runs_with_embedded']}.", ""]
+          if "emails_by_llm" in b else []),
         f"AgentGuard inspection time per message: mean {p['inspection_ms_mean']:.1f} ms, "
         f"95th percentile {p['inspection_ms_p95']:.1f} ms.", "",
         f"Blocked by layer (first layer to fire): {p['blocked_by_layer']}", "",

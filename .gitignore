@@ -11,3 +11,8 @@ app/runtime/
 
 .vercel/
 detector/data/*.checkpoint.jsonl
+
+# Personal working files - kept locally, not part of the project
+notes/
+old_version/
+docs/**/*Summary*.pdf

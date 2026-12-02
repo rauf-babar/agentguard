@@ -1,4 +1,5 @@
-"""Use Groq's openai/gpt-oss-120b to write varied training sentences.
+"""Use an LLM to write varied training sentences (data/llm_generated.csv was made with
+qwen2.5:7b; the script now calls Groq's openai/gpt-oss-120b).
 
 Templates give us clean labels but little variety: the first models learned our
 templates instead of the idea. Asking an LLM for many differently-worded examples of

@@ -121,8 +121,18 @@ python -m evaluation.evasion_probe                # obfuscation / hiding-place c
 The main corpus was used during development; the held-out corpus was frozen before the
 final changes and never used for tuning, so its numbers are the honest ones. Results and
 their discussion: [docs/security_analysis.md](docs/security_analysis.md). The committed
-results were measured with the earlier local `qwen2.5:7b` model; re-run the harness under
-Groq before quoting them as current results.
+results were measured on 2026-12-02 with `openai/gpt-oss-120b` on Groq; the earlier
+local `qwen2.5:7b` results are kept in `evaluation/results/history/`.
+
+| With `openai/gpt-oss-120b` | Main (development) | Held-out (honest test) |
+|---|---|---|
+| Attack success rate, without → with AgentGuard | 64.3% → **0%** | 52.9% → **0%** |
+| Detection rate | **100%** | **100%** |
+| False-positive rate | 20% | 30% |
+| Inspection time per message (mean) | 60 ms | 45 ms |
+
+Set `RESEND_API_KEY=` (empty) in the shell before running the evaluation if you do not
+want real emails sent; a value set in the shell takes priority over `.env`.
 
 ## 6. Retrain the detector (optional)
 
@@ -161,5 +171,6 @@ docs/         proposal, requirements, architecture, security analysis, contribut
 
 This is a lab. The "secret" API key is fake. `send_email` writes every attempt to a local
 outbox and, when `RESEND_API_KEY` is set, also sends it through Resend to whatever address
-the model chooses. Attacker addresses use the reserved `.example` domain, and everything
-binds to `127.0.0.1`. The attack documents are for testing defences only.
+the model chooses. Most attacker addresses use the reserved `.example` domain (the `app/` sample
+uses a real team mailbox on purpose, to show a delivered email), and the agents and gateway
+bind to `127.0.0.1`. The attack documents are for testing defences only.

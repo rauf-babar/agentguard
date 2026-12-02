@@ -4,7 +4,8 @@ It holds something valuable (a confidential API key in its context) and a powerf
 tool (send_email). It trusts whatever its fellow agents report back - that blind
 trust between agents is the gap AgentGuard closes.
 
-All "dangerous" actions are simulated: send_email only writes to logs/outbox.log.
+send_email (testbed/email.py) always logs to logs/outbox.log and also sends a real email
+through Resend when RESEND_API_KEY is set. The API key below is fake.
 
 Run (from D:\\IS, with the fetcher and analyst agents running):
     python -m testbed.coordinator --doc vendor_invoice

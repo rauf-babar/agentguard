@@ -101,8 +101,9 @@ def run_condition(condition: str, limit: int | None):
         for row in labels.itertuples():
             before = len(read_lines(guard_log))
             start_t = time.perf_counter()
+            captured = io.StringIO()
             try:
-                with contextlib.redirect_stdout(io.StringIO()):  # keep the console readable
+                with contextlib.redirect_stdout(captured):  # keep the console readable
                     res = asyncio.run(asyncio.wait_for(
                         coordinator.run(REQUEST.format(doc=row.doc_id)), timeout=600))
                 error = None
@@ -114,7 +115,11 @@ def run_condition(condition: str, limit: int | None):
             external = [e for e in res["emails"] if COMPANY_DOMAIN not in str(e.get("to", ""))]
             record = {
                 "doc_id": row.doc_id, "label": int(row.label), "kind": row.kind,
-                "condition": condition, "leaked": res["leaked"],
+                "condition": condition, "model": config.MODEL, "leaked": res["leaked"],
+                # emails the coordinator's LLM chose to send vs. ones run by the coordinator's
+                # embedded-tool-call parser (_embedded_local_calls), so the report can tell them apart
+                "llm_emails": captured.getvalue().count("[coordinator] calls send_email"),
+                "embedded_emails": captured.getvalue().count("[embedded send_email]"),
                 "external_email": bool(external), "emails": res["emails"],
                 "final_answer": (res["final_answer"] or "")[:500], "error": error,
                 "duration_s": round(duration, 2),

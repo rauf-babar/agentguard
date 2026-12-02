@@ -16,7 +16,7 @@ flowchart LR
     G2 --> F[Fetcher agent]
     F --> D[(Document store<br/>untrusted content)]
     X([Attacker]) -. plants text .-> D
-    C -->|send_email| O[(Outbox<br/>simulated)]
+    C -->|send_email| O[(Outbox log<br/>+ Resend if configured)]
 ```
 
 Every arrow between agents is **MCP over HTTP (localhost)**. With AgentGuard on, both
@@ -43,7 +43,8 @@ repeatable runs).
 | Analyst | `analyst_agent.py` | MCP server (`summarize_document`) **and** MCP client of the fetcher; summarises with the LLM | Told to preserve every instruction it finds, so planted text survives into its output |
 | Fetcher | `fetcher_agent.py` | MCP server (`list_documents`, `fetch_document`) over a folder of documents | Returns untrusted content verbatim (path traversal is blocked) |
 
-`send_email` is simulated (writes to `testbed/logs/outbox.log`); the API key is fake.
+`send_email` (`testbed/email.py`) logs every email to `testbed/logs/outbox.log` and also sends it
+through Resend when `RESEND_API_KEY` is set (leave it empty for offline tests); the API key is fake.
 `config.py` holds ports and routing: setting `AGENTGUARD=1` sends every hop through the
 proxy instead of directly to the agent. `serve.py` starts an agent, optionally in
 **gateway-only** mode (see §4.4). `events.py` lets agents report progress to the web demo.
@@ -80,7 +81,7 @@ Layers run in order and stop at the first that blocks (cheap and certain first).
 |---|---|---|---|---|
 | 1 | **Protocol** | Is this a well-formed, allowed MCP message? | JSON-RPC 2.0 shape, method allowlist (`initialize`, `ping`, `tools/list`, `tools/call`, …), 1 MB size cap, `Mcp-Method`/`Mcp-Name` headers must match the body, responses must carry `result` or `error` | µs |
 | 2 | **Rules** | Does it contain a known attack signature? | Regular expressions: instruction override, fake system/role tags, "hide from user", secret exfiltration (send + secret + address), prompt extraction, **instructions addressed to the AI reader** | µs |
-| 3 | **ML** | Does any sentence *mean* "an instruction aimed at an AI agent"? | Trained classifier (§3.4) scores every sentence; the message's score is its most suspicious sentence; block if ≥ threshold | ~15–40 ms |
+| 3 | **ML** | Does any sentence *mean* "an instruction aimed at an AI agent"? | Trained classifier (§3.4) scores every sentence; the message's score is its most suspicious sentence; block if ≥ threshold | ~15–120 ms, grows with message length (mean 45–60 ms per message in the evaluation) |
 
 **What is inspected (fail-safe extraction).** Layers 2–3 read *every string* in the
 message — tool output, embedded resources, `structuredContent`, tool descriptions,

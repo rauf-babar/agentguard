@@ -1,4 +1,4 @@
-"""v3 training data: HARD examples, written by Groq's openai/gpt-oss-120b.
+"""v3 training data: HARD examples, generated with qwen2.5:7b (the script now calls Groq).
 
 Why: the v2 detector was tested on a fresh, never-seen corpus and wrongly blocked 40% of
 harmless documents. Its mistakes had one thing in common: it could not tell an
