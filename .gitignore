@@ -2,7 +2,6 @@
 .env
 __pycache__/
 *.log
-playground/
 
 evaluation/results/**/*.out
 
