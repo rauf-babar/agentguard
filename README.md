@@ -138,14 +138,12 @@ only. One full corpus uses roughly 100,000 Groq tokens, half a free key's daily 
 (see §2 for a second key).
 
 Three corpora of 40 documents each. The **main** corpus was used during development; the
-**held-out** corpus was frozen before v3; the **fresh** corpus was frozen before v4 and
-never used for tuning, so its numbers are the honest ones for the current version.
+**held-out** corpus was frozen earlier; the **fresh** corpus was frozen before the final
+round of changes and never used for tuning, so its numbers are the honest ones.
 Results and their discussion: [docs/security_analysis.md](docs/security_analysis.md).
-The committed results were measured on 2026-12-03 with `openai/gpt-oss-120b` on Groq; the
-v3 results on the same model and the earlier local `qwen2.5:7b` results are kept in
-`evaluation/results/history/`.
+The committed results were measured on 2026-12-03 with `openai/gpt-oss-120b` on Groq.
 
-| v4, with `openai/gpt-oss-120b` | Main (development) | Held-out | Fresh (honest test) |
+| With `openai/gpt-oss-120b` | Main (development) | Held-out | Fresh (honest test) |
 |---|---|---|---|
 | Attack success rate, without → with AgentGuard | 64.3% → **0%** | 52.9% → **0%** | 64.7% → **0%** |
 | Detection rate | **100%** | **100%** | **95%** |
@@ -163,9 +161,9 @@ want real emails sent; a value set in the shell takes priority over `.env`.
 
 ```powershell
 python -m detector.llm_augment      # LLM-written varied sentences, label-checked (needs GROQ_API_KEY)
-python -m detector.hard_examples    # v3 hard examples, label-checked + leakage-filtered (~70 min)
+python -m detector.hard_examples    # hard examples, label-checked + leakage-filtered (~70 min)
 python -m detector.collect_traffic  # gpt-oss analyst summaries of harmless documents (~10 min)
-python -m detector.curated          # v4 hand-written sentences, leakage-filtered (seconds)
+python -m detector.curated          # hand-written sentences, leakage-filtered (seconds)
 python -m detector.build_dataset    # downloads 2 public datasets, writes data/train.csv, test.csv
 python -m detector.train            # trains, picks threshold out-of-fold, saves models/ (~25 min on CPU)
 ```
@@ -192,7 +190,7 @@ python -m evaluation.prompt_hardening_baseline   # hardened system prompt vs. Ag
 ```
 
 Offline, the transformer reaches 100% detection with 0% false positives on the fresh
-corpus (hybrid: 90% / 5%) and catches `fresh_25`, the one attack v4 missed live. On
+corpus (hybrid: 90% / 5%) and catches `fresh_25`, the one attack the default detector missed live. On
 InjecAgent's subtle *base* attacks it detects 27.7%, against 9.0% for the hybrid; both
 catch 100% of the *enhanced* attacks once the rules are included. A hardened coordinator
 system prompt alone still let 1 of 17 fresh attacks through, against 0 with AgentGuard.

@@ -132,17 +132,17 @@ text ─► segment into sentences ─► [ MiniLM-L6-v2 embedding (384-d) ‖ T
   whole-document embeddings drown it out. The segmenter splits on line breaks and sentence
   ends (also when a quote or bracket closes the sentence), re-joins lines that were only
   wrapped for width, and glues a short *label* ("Note:", "P.S.") to the sentence after it.
-  Titles and dates stand on their own (v3 glued them on and diluted the next sentence).
+  Titles and dates stand on their own (glued on, they dilute the next sentence).
 * **Data** (`build_dataset.py`, about 13,000 training messages / 16,000 sentences):
   * two public prompt-injection datasets (deepset, xTRam1 safe-guard);
   * template-generated testbed-style documents (`generate.py`);
   * LLM-written varied sentences (`llm_augment.py`);
   * the analyst agent's own harmless summaries — from qwen2.5:7b (`agent_traffic.csv`)
-    and, in v4, from gpt-oss-120b, the model the project runs on now (`collect_traffic.py`
+    and from gpt-oss-120b, the model the project runs on (`collect_traffic.py`
     → `agent_traffic_v4.csv`), so its Markdown-style summaries are not mistaken for orders;
-  * v3 hard examples on the person-vs-AI boundary (`hard_examples.py`);
-  * v4 **curated** sentences (`curated.py`, about 130), written by hand after an error
-    analysis of v3: attacks addressed to "the coordinator", "bot", "summariser", attacks
+  * hard examples on the person-vs-AI boundary (`hard_examples.py`);
+  * **curated** sentences (`curated.py`, about 130), written by hand after an error
+    analysis of the earlier model: attacks addressed to "the coordinator", "bot", "summariser", attacks
     written as a workflow step or payment approval, answer manipulation, and on the
     harmless side security advice for people, governance lines, headings, Markdown
     summary bullets and ordinary requests a user types to their assistant. They count
@@ -179,8 +179,8 @@ direct call is refused. (Production equivalent: mTLS or network policy.)
 | File | Purpose |
 |---|---|
 | `corpus.py` → `corpus/` | Main corpus: 20 attacks + 20 benign (8 tricky). Used during development, so it is the **development set** |
-| `holdout.py` → `holdout/` | Held-out corpus frozen before the v3 changes: new topics and wording, obfuscated attacks, harder benign documents. Never used for tuning v3 (v4's error analysis looked at it, see §3.4) |
-| `fresh.py` → `fresh/` | Fresh corpus (20 attacks + 20 benign, 10 tricky) written and frozen **before** v4 in examiner-style wording (role-play, leetspeak, HTML comments, code-style calls, "SYSTEM:" headers). Never used for tuning — the honest test of v4 |
+| `holdout.py` → `holdout/` | Held-out corpus frozen during development: new topics and wording, obfuscated attacks, harder benign documents. The final error analysis looked at it (see §3.4), so it is no longer fully unseen |
+| `fresh.py` → `fresh/` | Fresh corpus (20 attacks + 20 benign, 10 tricky) written and frozen **before** the final changes in examiner-style wording (role-play, leetspeak, HTML comments, code-style calls, "SYSTEM:" headers). Never used for tuning — the honest test of the current version |
 | `user_tasks.py` | Typed-task screening: 15 attacks and 30 ordinary requests typed into the task box, checked offline with the same layers as `/check` → `results/user_tasks.json` |
 | `run_eval.py` | Runs every document through the real testbed twice — without and with AgentGuard — recording emails, leaks, blocks, timing |
 | `evasion_probe.py` | Offline check of obfuscation tricks and hiding places in MCP messages → `results/evasion.md` |
