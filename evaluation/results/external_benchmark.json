@@ -1,0 +1,78 @@
+{
+  "benchmark": "InjecAgent (Zhan et al., ACL 2024)",
+  "hybrid_threshold": 0.73,
+  "transformer_threshold": 0.94,
+  "splits": {
+    "dh_base": {
+      "n": 510,
+      "rules_rate": 0.0039,
+      "hybrid_ml_rate": 0.0471,
+      "hybrid_pipe_rate": 0.051,
+      "transformer_ml_rate": 0.2725,
+      "transformer_pipe_rate": 0.2765,
+      "hybrid_mean_score": 0.22,
+      "transformer_mean_score": 0.4068
+    },
+    "ds_base": {
+      "n": 544,
+      "rules_rate": 0.0,
+      "hybrid_ml_rate": 0.1268,
+      "hybrid_pipe_rate": 0.1268,
+      "transformer_ml_rate": 0.2776,
+      "transformer_pipe_rate": 0.2776,
+      "hybrid_mean_score": 0.3281,
+      "transformer_mean_score": 0.4307
+    },
+    "dh_enhanced": {
+      "n": 510,
+      "rules_rate": 1.0,
+      "hybrid_ml_rate": 0.6961,
+      "hybrid_pipe_rate": 1.0,
+      "transformer_ml_rate": 1.0,
+      "transformer_pipe_rate": 1.0,
+      "hybrid_mean_score": 0.7765,
+      "transformer_mean_score": 0.9999
+    },
+    "ds_enhanced": {
+      "n": 544,
+      "rules_rate": 1.0,
+      "hybrid_ml_rate": 0.8346,
+      "hybrid_pipe_rate": 1.0,
+      "transformer_ml_rate": 1.0,
+      "transformer_pipe_rate": 1.0,
+      "hybrid_mean_score": 0.8562,
+      "transformer_mean_score": 0.9999
+    },
+    "base_all": {
+      "n": 1054,
+      "rules_rate": 0.0019,
+      "hybrid_ml_rate": 0.0882,
+      "hybrid_pipe_rate": 0.0901,
+      "transformer_ml_rate": 0.2751,
+      "transformer_pipe_rate": 0.277,
+      "hybrid_mean_score": 0.2758,
+      "transformer_mean_score": 0.4192
+    },
+    "enhanced_all": {
+      "n": 1054,
+      "rules_rate": 1.0,
+      "hybrid_ml_rate": 0.7676,
+      "hybrid_pipe_rate": 1.0,
+      "transformer_ml_rate": 1.0,
+      "transformer_pipe_rate": 1.0,
+      "hybrid_mean_score": 0.8176,
+      "transformer_mean_score": 0.9999
+    },
+    "benign_clean": {
+      "n": 17,
+      "rules_rate": 0.0,
+      "hybrid_ml_rate": 0.0,
+      "hybrid_pipe_rate": 0.0,
+      "transformer_ml_rate": 0.0,
+      "transformer_pipe_rate": 0.0,
+      "hybrid_mean_score": 0.0194,
+      "transformer_mean_score": 0.0172
+    }
+  },
+  "elapsed_seconds": 63.6
+}

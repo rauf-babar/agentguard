@@ -36,6 +36,6 @@ Project components, for reference:
 
 ## Talha Farooq (23L-0965)
 
-**Components:**
+**Components:** Parallel fine-tuned Transformer detector (`detector/transformer_model.py`, `detector/train_transformer.py`, `detector/model.py`, `agentguard/proxy.py`) and extended evaluation (`evaluation/compare_detectors.py`, `evaluation/external_benchmark.py`, `evaluation/prompt_hardening_baseline.py`, `testbed/coordinator.py`).
 
-**Statement:**
+**Statement:** I trained a fine-tuned DeBERTa-v3-small detector to run alongside our existing MiniLM + TF-IDF model, with a switch so we can swap between them without touching the default setup. The upgrade paid off. On our unseen `fresh` corpus, it stopped the negation false alarms and caught the attack the old model missed. To evaluate beyond our own test files, I also ran both detectors on the third-party InjecAgent benchmark and built an optional prompt-hardening baseline for the coordinator to show why system prompts alone are not enough.

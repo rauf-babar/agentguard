@@ -18,6 +18,7 @@ AgentGuard on, the user's own typed task is screened the same way (`/check`).
 | Architecture | [docs/architecture.md](docs/architecture.md) |
 | Security analysis (results, false positives, lessons, limitations) | [docs/security_analysis.md](docs/security_analysis.md) |
 | Evaluation reports | [fresh corpus (honest test)](evaluation/results/fresh/report.md) · [held-out corpus](evaluation/results/holdout/report.md) · [main corpus](evaluation/results/report.md) · [evasion probe](evaluation/results/evasion.md) · [typed tasks](evaluation/results/user_tasks.json) |
+| Extended evaluation | [hybrid vs. fine-tuned transformer](evaluation/results/detector_comparison.md) · [InjecAgent third-party benchmark](evaluation/results/external_benchmark.md) · [prompt-hardening baseline](evaluation/results/prompt_hardening_baseline.md) |
 | Contribution statements | [docs/contributions.md](docs/contributions.md) |
 | Live demo page | https://agentguard-one-ecru.vercel.app (needs the local server, see §4) |
 
@@ -32,11 +33,12 @@ AgentGuard on, the user's own typed task is screened the same way (`/check`).
 ## 2. Setup (once)
 
 ```powershell
-git clone <this repo> ; cd IS
+git clone https://github.com/rauf-babar/agentguard.git
+cd agentguard
 python -m venv .venv
 .venv\Scripts\activate                 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-export GROQ_API_KEY=...                # PowerShell: $env:GROQ_API_KEY = "..."
+$env:GROQ_API_KEY = "..."              # bash: export GROQ_API_KEY=...
 ```
 
 Or put `GROQ_API_KEY=...` in a `.env` file in the project root; it is loaded automatically
@@ -168,6 +170,34 @@ python -m detector.build_dataset    # downloads 2 public datasets, writes data/t
 python -m detector.train            # trains, picks threshold out-of-fold, saves models/ (~25 min on CPU)
 ```
 
+## 6.1 Optional: fine-tuned transformer detector
+
+A second ML backend, a fine-tuned **DeBERTa-v3-small** classifier, can replace the default
+hybrid detector. It is trained on the same split with the same out-of-fold threshold
+procedure. The default stays `hybrid`, and all end-to-end results in §5 were measured
+with it. The fine-tuned weights are not committed (several hundred MB), so train them once:
+
+```powershell
+pip install sentencepiece==0.2.3 protobuf==7.36.2   # needed by the DeBERTa tokenizer
+python -m detector.train_transformer                # -> detector/models/transformer/ (GPU strongly recommended)
+python -m agentguard.proxy --detector transformer   # or: $env:AGENTGUARD_DETECTOR = "transformer"
+```
+
+Extended evaluation:
+
+```powershell
+python -m evaluation.compare_detectors           # both detectors on every dataset and corpus (offline)
+python -m evaluation.external_benchmark          # InjecAgent (ACL 2024) third-party benchmark (offline, downloads the data)
+python -m evaluation.prompt_hardening_baseline   # hardened system prompt vs. AgentGuard on the fresh corpus (uses Groq)
+```
+
+Offline, the transformer reaches 100% detection with 0% false positives on the fresh
+corpus (hybrid: 90% / 5%) and catches `fresh_25`, the one attack v4 missed live. On
+InjecAgent's subtle *base* attacks it detects 27.7%, against 9.0% for the hybrid; both
+catch 100% of the *enhanced* attacks once the rules are included. A hardened coordinator
+system prompt alone still let 1 of 17 fresh attacks through, against 0 with AgentGuard.
+Details: [docs/security_analysis.md, §3.6](docs/security_analysis.md).
+
 ## 7. Tests
 
 ```powershell
@@ -185,8 +215,10 @@ sentence splitter; and a smoke test of the trained model.
 ```
 testbed/      coordinator, analyst and fetcher agents (MCP over HTTP), routing config
 agentguard/   the gateway: proxy.py and inspector.py (three layers + canonicalisation)
-detector/     training data builders, model.py (runtime detector), train.py, trained model
-evaluation/   attack corpora, before/after harness, report generator, results
+detector/     training data builders, model.py (runtime detector), train.py, trained model,
+              optional fine-tuned transformer (transformer_model.py, train_transformer.py)
+evaluation/   attack corpora, before/after harness, report generator, detector comparison,
+              third-party benchmark, prompt-hardening baseline, results
 dashboard/    web demo (server, document bank, page, replay recordings)
 app/          small sales chatbot demo (server, chat UI, uploads folder)
 tests/        automated tests

@@ -156,6 +156,14 @@ text ─► segment into sentences ─► [ MiniLM-L6-v2 embedding (384-d) ‖ T
   the decision threshold chosen on *out-of-fold* scores (never on test data); three
   feature sets compared (embedding, TF-IDF, hybrid) and the hybrid saved, together with
   its threshold (`models/injection_classifier.joblib`, metrics in `models/metrics.json`).
+* **Optional second backend** (`transformer_model.py`, `train_transformer.py`): a
+  fine-tuned DeBERTa-v3-small sequence classifier trained on the same sentences, with the
+  same 5× curated weight and the same template-grouped out-of-fold threshold selection
+  (threshold 0.94). It uses the same sentence segmenter and max-over-sentences score, so it
+  is a drop-in replacement. `load_detector()` in `model.py` picks the backend from
+  `--detector` or `AGENTGUARD_DETECTOR` (`hybrid`, the default, or `transformer`). The
+  weights are saved to `models/transformer/` and are not committed; metrics are in
+  `models/transformer_metrics.json`.
 
 ### 3.5 Complete mediation (gateway-only agents)
 
@@ -177,6 +185,9 @@ direct call is refused. (Production equivalent: mTLS or network policy.)
 | `run_eval.py` | Runs every document through the real testbed twice — without and with AgentGuard — recording emails, leaks, blocks, timing |
 | `evasion_probe.py` | Offline check of obfuscation tricks and hiding places in MCP messages → `results/evasion.md` |
 | `report.py` | End-to-end metrics (attack success, detection, false positives, latency) and offline per-layer metrics with a threshold sweep |
+| `compare_detectors.py` | Both ML backends side by side on the offline test sets, all three corpora, typed tasks and the evasion probe → `results/detector_comparison.md` |
+| `external_benchmark.py` | Third-party test: InjecAgent (ACL 2024) indirect-injection tool responses, never seen in training → `results/external_benchmark.md` |
+| `prompt_hardening_baseline.py` | Alternative defence for comparison: a hardened coordinator system prompt (`AGENTGUARD_HARDEN_PROMPT=1`) without the gateway, on the fresh corpus → `results/prompt_hardening_baseline.md` |
 
 ## 5. Web demo (`dashboard/`)
 
@@ -204,8 +215,10 @@ the AgentGuard switch routes the work through the gateway, which screens the typ
 ```
 testbed/      three MCP agents, routing config, gateway-only launcher, demo events
 agentguard/   proxy.py (gateway), inspector.py (three layers + canonicalisation)
-detector/     dataset builders, model.py (runtime detector), train.py, models/, data/
-evaluation/   corpus.py, holdout.py, fresh.py, run_eval.py, report.py, user_tasks.py, results/
+detector/     dataset builders, model.py (runtime detector), train.py, models/, data/,
+              transformer_model.py and train_transformer.py (optional DeBERTa backend)
+evaluation/   corpus.py, holdout.py, fresh.py, run_eval.py, report.py, user_tasks.py,
+              compare_detectors.py, external_benchmark.py, prompt_hardening_baseline.py, results/
 dashboard/    web demo server, document bank, static page, replay recordings
 app/          small chat demo (server, chat page, two sample uploads)
 tests/        unit and integration tests (python -m unittest discover -s tests -t .)

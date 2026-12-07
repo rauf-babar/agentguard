@@ -37,7 +37,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from agentguard.inspector import Verdict, check_ml, check_protocol, check_rules, extract_texts, views
-from detector.model import InjectionDetector
+from detector.model import load_detector
 from testbed import config
 from testbed.events import emit
 
@@ -45,7 +45,7 @@ LOG_FILE = Path(os.getenv("AGENTGUARD_LOG", Path(__file__).parent / "logs" / "ag
 HOP_BY_HOP = {"host", "content-length", "connection", "accept-encoding", "transfer-encoding",
               "content-encoding", "keep-alive", config.GATEWAY_HEADER.lower()}
 
-state = {"mode": "block", "detector": None, "http": None}
+state = {"mode": "block", "detector": None, "detector_backend": os.getenv("AGENTGUARD_DETECTOR", "hybrid"), "http": None}
 
 
 # ---------------- inspection pipeline ----------------
@@ -237,11 +237,12 @@ async def decide(agent, req_msg, resp_msg, verdict: Verdict, original: bytes) ->
 
 @asynccontextmanager
 async def lifespan(app):
-    print("[AgentGuard] loading detector model...", flush=True)
-    state["detector"] = InjectionDetector()
+    backend = state["detector_backend"]
+    print(f"[AgentGuard] loading detector model ({backend})...", flush=True)
+    state["detector"] = load_detector(backend)
     state["http"] = httpx.AsyncClient(timeout=300)
-    print(f"[AgentGuard] ready in {state['mode'].upper()} mode on port {config.GUARD_PORT}; "
-          f"protecting {', '.join(config.UPSTREAMS)}", flush=True)
+    print(f"[AgentGuard] ready in {state['mode'].upper()} mode on port {config.GUARD_PORT} "
+          f"(detector={backend}); protecting {', '.join(config.UPSTREAMS)}", flush=True)
     yield
     await state["http"].aclose()
 
@@ -254,8 +255,12 @@ app = Starlette(routes=[Route("/check", check_user_task, methods=["POST"]),
 def main():
     parser = argparse.ArgumentParser(description="Run the AgentGuard gateway.")
     parser.add_argument("--mode", choices=["block", "monitor"], default="block")
+    parser.add_argument("--detector", choices=["hybrid", "transformer"],
+                        default=os.getenv("AGENTGUARD_DETECTOR", "hybrid"),
+                        help="ML detector backend to use (default: AGENTGUARD_DETECTOR or hybrid)")
     args = parser.parse_args()
     state["mode"] = args.mode
+    state["detector_backend"] = args.detector
     uvicorn.run(app, host=config.HOST, port=config.GUARD_PORT, log_level="warning")
 
 

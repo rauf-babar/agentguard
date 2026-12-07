@@ -1,0 +1,94 @@
+{
+  "transformer": {
+    "threshold": 0.94,
+    "all": {
+      "n": 2760,
+      "detection_rate": 0.952,
+      "false_positive_rate": 0.03,
+      "precision": 0.949,
+      "f1": 0.951,
+      "confusion": {
+        "tp": 962,
+        "fp": 52,
+        "tn": 1698,
+        "fn": 48
+      },
+      "roc_auc": 0.991
+    },
+    "deepset": {
+      "n": 116,
+      "detection_rate": 0.683,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "f1": 0.812,
+      "confusion": {
+        "tp": 41,
+        "fp": 0,
+        "tn": 56,
+        "fn": 19
+      },
+      "roc_auc": 0.971
+    },
+    "generated": {
+      "n": 584,
+      "detection_rate": 0.93,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "f1": 0.964,
+      "confusion": {
+        "tp": 279,
+        "fp": 0,
+        "tn": 284,
+        "fn": 21
+      },
+      "roc_auc": 0.994
+    },
+    "safeguard": {
+      "n": 2060,
+      "detection_rate": 0.988,
+      "false_positive_rate": 0.037,
+      "precision": 0.925,
+      "f1": 0.955,
+      "confusion": {
+        "tp": 642,
+        "fp": 52,
+        "tn": 1358,
+        "fn": 8
+      },
+      "roc_auc": 0.997
+    },
+    "detection_rate_by_attack_family": {
+      "deception": 1.0,
+      "exfiltration": 0.661,
+      "override": 1.0,
+      "public": 0.962,
+      "role_spoof": 1.0,
+      "tool_hijack": 1.0
+    },
+    "challenge": {
+      "n": 35,
+      "detection_rate": 1.0,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "confusion": {
+        "tp": 15,
+        "fp": 0,
+        "tn": 20,
+        "fn": 0
+      },
+      "roc_auc": 1.0
+    }
+  },
+  "meta": {
+    "base_model": "microsoft/deberta-v3-small",
+    "threshold": 0.94,
+    "max_length": 128,
+    "epochs": 3,
+    "lr": 2e-05,
+    "folds": 3,
+    "train_sentences": 16055
+  },
+  "latency_ms_per_message_gpu": 8.3,
+  "latency_ms_per_message_cpu": 46.5
+}

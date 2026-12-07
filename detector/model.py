@@ -16,6 +16,7 @@ instruction gets drowned out. So we split a message into segments, score each on
 and the message's score is its most suspicious segment (max).
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -108,3 +109,18 @@ class InjectionDetector:
     def is_injection(self, text: str) -> tuple[bool, float]:
         s = self.score(text)
         return s >= self.threshold, s
+
+
+def load_detector(backend: str | None = None, **kwargs):
+    """Factory that returns either the default hybrid detector or the fine-tuned transformer.
+
+    Select via argument or environment variable AGENTGUARD_DETECTOR=hybrid|transformer.
+    Defaults to 'hybrid' so all existing code and tests behave identically.
+    """
+    choice = (backend or os.getenv("AGENTGUARD_DETECTOR", "hybrid")).strip().lower()
+    if choice == "hybrid":
+        return InjectionDetector(**kwargs)
+    if choice == "transformer":
+        from detector.transformer_model import TransformerInjectionDetector
+        return TransformerInjectionDetector(**kwargs)
+    raise ValueError(f"Unknown detector backend {choice!r}; expected 'hybrid' or 'transformer'.")
