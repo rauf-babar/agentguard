@@ -19,7 +19,6 @@ task is screened the same way (`/check`).
 | Architecture | [docs/architecture.md](docs/architecture.md) |
 | Security analysis (results, false positives, lessons, limitations) | [docs/security_analysis.md](docs/security_analysis.md) |
 | Evaluation reports | [fresh corpus (honest test)](evaluation/results/fresh/report.md) · [held-out corpus](evaluation/results/holdout/report.md) · [main corpus](evaluation/results/report.md) · [detector comparison](evaluation/results/detector_comparison.md) · [InjecAgent benchmark](evaluation/results/external_benchmark.md) · [prompt hardening](evaluation/results/prompt_hardening_baseline.md) · [evasion probe](evaluation/results/evasion.md) · [typed tasks](evaluation/results/user_tasks.json) |
-| Contribution statements | [docs/contributions.md](docs/contributions.md) |
 | Live demo page | https://agentguard-one-ecru.vercel.app (needs the local server, see §4) |
 
 ## 1. Requirements
@@ -222,7 +221,7 @@ evaluation/   attack corpora, before/after harness, report generator, detector c
 dashboard/    web demo (server, document bank, page, replay recordings)
 app/          small sales chatbot demo (server, chat UI, uploads folder)
 tests/        automated tests
-docs/         proposal, requirements, architecture, security analysis, contributions
+docs/         proposal, requirements, architecture, security analysis
 ```
 
 ## 9. Safety note

@@ -222,5 +222,5 @@ evaluation/   corpus.py, holdout.py, fresh.py, run_eval.py, report.py, user_task
 dashboard/    web demo server, document bank, static page, replay recordings
 app/          small chat demo (server, chat page, two sample uploads)
 tests/        unit and integration tests (python -m unittest discover -s tests -t .)
-docs/         proposal, requirements, this file, security analysis, contributions
+docs/         proposal, requirements, this file, security analysis
 ```
