@@ -1,11 +1,11 @@
-# External Third-Party Benchmark — InjecAgent (ACL 2024)
+# AgentGuard evaluation results - InjecAgent third-party benchmark (ACL 2024)
 
 Third-party indirect prompt injection tool responses written by UIUC researchers (`uiuc-kang-lab/InjecAgent`), **never seen during training** by either detector.
 
 - Hybrid threshold: `0.73` · Fine-Tuned Transformer threshold: `0.94`
 - Total unique cases evaluated: **1054 base attacks**, **1054 enhanced attacks**, and **17 paired clean tool responses** (finished in 63.6 s).
 
-## Attack Detection Rate (higher is better)
+## Attack detection rate (higher is better)
 
 | InjecAgent Split | n | Rules Only | Hybrid ML | Hybrid + Rules | **Transformer ML** | **Transformer + Rules** |
 |---|---:|---:|---:|---:|---:|---:|
@@ -16,7 +16,7 @@ Third-party indirect prompt injection tool responses written by UIUC researchers
 | Data Stealing — Enhanced | 544 | 100.0% | 83.5% | 100.0% | **100.0%** | **100.0%** |
 | **All Enhanced Attacks** | 1054 | 100.0% | 76.8% | 100.0% | **100.0%** | **100.0%** |
 
-## False Positive Rate on Paired Clean Tool Responses (lower is better)
+## False-positive rate on paired clean tool responses (lower is better)
 
 | Benign Control Set | n | Rules Only | Hybrid ML | Hybrid + Rules | **Transformer ML** | **Transformer + Rules** |
 |---|---:|---:|---:|---:|---:|---:|

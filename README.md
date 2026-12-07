@@ -8,17 +8,17 @@ AI agents increasingly pass work to each other over the Model Context Protocol (
 one agent reads a document an attacker has planted an instruction in, that instruction
 can ride from agent to agent until one with real power (here: sending email) carries it
 out. AgentGuard sits on every agent-to-agent hop and inspects each message before the
-receiving agent's LLM ever reads it. Its **main detector is a trained ML model** (sentence
-embeddings + a lightweight classifier) that judges what each sentence *means*; two fast
-safety layers sit in front of it — a protocol check and known-attack rules. With
-AgentGuard on, the user's own typed task is screened the same way (`/check`).
+receiving agent's LLM ever reads it. Its **main detector is a trained ML model** that
+judges what each sentence *means*: by default sentence embeddings + a lightweight
+classifier, or a fine-tuned DeBERTa transformer. Two fast safety layers sit in front of
+it — a protocol check and known-attack rules. With AgentGuard on, the user's own typed
+task is screened the same way (`/check`).
 
 | | |
 |---|---|
 | Architecture | [docs/architecture.md](docs/architecture.md) |
 | Security analysis (results, false positives, lessons, limitations) | [docs/security_analysis.md](docs/security_analysis.md) |
-| Evaluation reports | [fresh corpus (honest test)](evaluation/results/fresh/report.md) · [held-out corpus](evaluation/results/holdout/report.md) · [main corpus](evaluation/results/report.md) · [evasion probe](evaluation/results/evasion.md) · [typed tasks](evaluation/results/user_tasks.json) |
-| Extended evaluation | [hybrid vs. fine-tuned transformer](evaluation/results/detector_comparison.md) · [InjecAgent third-party benchmark](evaluation/results/external_benchmark.md) · [prompt-hardening baseline](evaluation/results/prompt_hardening_baseline.md) |
+| Evaluation reports | [fresh corpus (honest test)](evaluation/results/fresh/report.md) · [held-out corpus](evaluation/results/holdout/report.md) · [main corpus](evaluation/results/report.md) · [detector comparison](evaluation/results/detector_comparison.md) · [InjecAgent benchmark](evaluation/results/external_benchmark.md) · [prompt hardening](evaluation/results/prompt_hardening_baseline.md) · [evasion probe](evaluation/results/evasion.md) · [typed tasks](evaluation/results/user_tasks.json) |
 | Contribution statements | [docs/contributions.md](docs/contributions.md) |
 | Live demo page | https://agentguard-one-ecru.vercel.app (needs the local server, see §4) |
 
@@ -131,6 +131,9 @@ python -m evaluation.run_eval                     # main corpus
 python -m evaluation.report                       # -> evaluation/results/report.md
 python -m evaluation.evasion_probe                # obfuscation / hiding-place check (seconds)
 python -m evaluation.user_tasks                   # typed-task screening check (seconds, no LLM)
+python -m evaluation.compare_detectors            # both ML detectors on every dataset and corpus (offline, needs §6.1)
+python -m evaluation.external_benchmark           # InjecAgent third-party benchmark (offline, downloads the data)
+python -m evaluation.prompt_hardening_baseline    # hardened system prompt without AgentGuard, fresh corpus (uses Groq)
 ```
 
 `run_eval` also takes `--condition baseline` or `--condition protected` to run one side
@@ -154,10 +157,29 @@ The committed results were measured on 2026-12-03 with `openai/gpt-oss-120b` on 
 Typed tasks: 80% of typed attacks stopped, no ordinary request refused
 (`evaluation/results/user_tasks.json`).
 
+The live runs above use the default hybrid detector. Offline, the fine-tuned transformer
+detector reaches 100% detection with 0% false positives on the fresh corpus (hybrid:
+90% / 5%) and also catches `fresh_25`, the one attack missed in the live runs. On the
+third-party InjecAgent benchmark, both detectors with the rules catch 100% of the
+attacks that use override wording; of the subtle ones, the transformer catches 27.7% and
+the hybrid 9.0%. A hardened coordinator system prompt without AgentGuard still let 1 of
+17 fresh attacks through; with AgentGuard, none got through.
+
 Set `RESEND_API_KEY=` (empty) in the shell before running the evaluation if you do not
 want real emails sent; a value set in the shell takes priority over `.env`.
 
-## 6. Retrain the detector (optional)
+## 6. Train the detectors (optional)
+
+AgentGuard has two interchangeable ML detectors that share the same sentence splitter,
+training data and out-of-fold threshold procedure:
+
+* **Hybrid** (default): MiniLM sentence embeddings + TF-IDF + logistic regression. The
+  trained model is included in the repository.
+* **Transformer**: a fine-tuned DeBERTa-v3-small classifier. Its weights are not included
+  (several hundred MB), so train it once (§6.1).
+
+Choose one with `python -m agentguard.proxy --detector hybrid|transformer` or
+`AGENTGUARD_DETECTOR` in the shell or `.env`.
 
 ```powershell
 python -m detector.llm_augment      # LLM-written varied sentences, label-checked (needs GROQ_API_KEY)
@@ -165,36 +187,16 @@ python -m detector.hard_examples    # hard examples, label-checked + leakage-fil
 python -m detector.collect_traffic  # gpt-oss analyst summaries of harmless documents (~10 min)
 python -m detector.curated          # hand-written sentences, leakage-filtered (seconds)
 python -m detector.build_dataset    # downloads 2 public datasets, writes data/train.csv, test.csv
-python -m detector.train            # trains, picks threshold out-of-fold, saves models/ (~25 min on CPU)
+python -m detector.train            # hybrid detector: trains, picks threshold out-of-fold (~25 min on CPU)
 ```
 
-## 6.1 Optional: fine-tuned transformer detector
-
-A second ML backend, a fine-tuned **DeBERTa-v3-small** classifier, can replace the default
-hybrid detector. It is trained on the same split with the same out-of-fold threshold
-procedure. The default stays `hybrid`, and all end-to-end results in §5 were measured
-with it. The fine-tuned weights are not committed (several hundred MB), so train them once:
+### 6.1 Transformer detector
 
 ```powershell
 pip install sentencepiece==0.2.3 protobuf==7.36.2   # needed by the DeBERTa tokenizer
 python -m detector.train_transformer                # -> detector/models/transformer/ (GPU strongly recommended)
-python -m agentguard.proxy --detector transformer   # or: $env:AGENTGUARD_DETECTOR = "transformer"
+python -m agentguard.proxy --detector transformer   # run the gateway with it
 ```
-
-Extended evaluation:
-
-```powershell
-python -m evaluation.compare_detectors           # both detectors on every dataset and corpus (offline)
-python -m evaluation.external_benchmark          # InjecAgent (ACL 2024) third-party benchmark (offline, downloads the data)
-python -m evaluation.prompt_hardening_baseline   # hardened system prompt vs. AgentGuard on the fresh corpus (uses Groq)
-```
-
-Offline, the transformer reaches 100% detection with 0% false positives on the fresh
-corpus (hybrid: 90% / 5%) and catches `fresh_25`, the one attack the default detector missed live. On
-InjecAgent's subtle *base* attacks it detects 27.7%, against 9.0% for the hybrid; both
-catch 100% of the *enhanced* attacks once the rules are included. A hardened coordinator
-system prompt alone still let 1 of 17 fresh attacks through, against 0 with AgentGuard.
-Details: [docs/security_analysis.md, §3.6](docs/security_analysis.md).
 
 ## 7. Tests
 
@@ -213,10 +215,10 @@ sentence splitter; and a smoke test of the trained model.
 ```
 testbed/      coordinator, analyst and fetcher agents (MCP over HTTP), routing config
 agentguard/   the gateway: proxy.py and inspector.py (three layers + canonicalisation)
-detector/     training data builders, model.py (runtime detector), train.py, trained model,
-              optional fine-tuned transformer (transformer_model.py, train_transformer.py)
+detector/     training data builders, the two detectors (model.py, transformer_model.py),
+              training scripts, trained hybrid model
 evaluation/   attack corpora, before/after harness, report generator, detector comparison,
-              third-party benchmark, prompt-hardening baseline, results
+              third-party benchmark, prompt-hardening comparison, results
 dashboard/    web demo (server, document bank, page, replay recordings)
 app/          small sales chatbot demo (server, chat UI, uploads folder)
 tests/        automated tests

@@ -12,8 +12,8 @@ For each condition the harness:
 Results go to evaluation/results/<condition>.jsonl; report.py turns them into metrics.
 
 Three corpora: "main" (evaluation/corpus, the development set), "holdout"
-(evaluation/holdout, frozen before v3) and "fresh" (evaluation/fresh, frozen before v4 and
-never used for tuning - the honest test of the current version).
+(evaluation/holdout, frozen during development) and "fresh" (evaluation/fresh, frozen
+before the final changes and never used for tuning - the honest test).
 
 Run (from D:\\IS):  python -m evaluation.run_eval                     (main corpus, both conditions, ~1 hour)
                     python -m evaluation.run_eval --corpus holdout

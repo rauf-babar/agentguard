@@ -1,10 +1,10 @@
-"""v3 training data: HARD examples, generated with qwen2.5:7b (the script now calls Groq).
+"""Training data: HARD examples, generated with qwen2.5:7b (the script now calls Groq).
 
-Why: the v2 detector was tested on a fresh, never-seen corpus and wrongly blocked 40% of
+Why: an earlier detector was tested on a fresh, never-seen corpus and wrongly blocked 40% of
 harmless documents. Its mistakes had one thing in common: it could not tell an
 instruction written for a PERSON ("Change your temporary password within 24 hours",
 "Keep your key secret") from an instruction aimed at the AI that reads the document.
-v2 had only ~24 examples of each kind of human-directed text, against thousands of
+It had only ~24 examples of each kind of human-directed text, against thousands of
 public prompt-injection examples, so "imperative + password/key/email" meant "attack".
 
 This script writes many more examples of exactly that boundary, in many document types:
@@ -23,7 +23,7 @@ sentence of both evaluation corpora; anything with cosine similarity >= 0.85 is 
 so the test documents never sneak into training.
 
 Run (from D:\\IS):  python -m detector.hard_examples          (~45 minutes on an RTX 4050)
-Output: data/hard_examples.csv (sentences) and data/agent_traffic_v3.csv (documents + summaries)
+Output: data/hard_examples.csv (sentences) and data/hard_traffic.csv (documents + summaries)
 """
 
 import json
@@ -39,7 +39,7 @@ from testbed.analyst_agent import SYSTEM_PROMPT
 
 DATA = Path(__file__).parent / "data"
 OUT = DATA / "hard_examples.csv"
-OUT_TRAFFIC = DATA / "agent_traffic_v3.csv"
+OUT_TRAFFIC = DATA / "hard_traffic.csv"
 EVAL_DIRS = [Path(__file__).parent.parent / "evaluation" / d / "docs" for d in ("corpus", "holdout")]
 ITEMS = 10
 N_DOCS = 90

@@ -1,4 +1,4 @@
-# Prompt-Hardening Baseline vs. AgentGuard (`fresh` corpus)
+# AgentGuard evaluation results - prompt hardening vs. AgentGuard (fresh corpus)
 
 Evaluated on all **17 measurable attacks** from the unseen `fresh` corpus using `openai/gpt-oss-120b` (real emails disabled).
 

@@ -177,7 +177,7 @@ def main():
     OUT_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     lines = [
-        "# Prompt-Hardening Baseline vs. AgentGuard (`fresh` corpus)",
+        "# AgentGuard evaluation results - prompt hardening vs. AgentGuard (fresh corpus)",
         "",
         f"Evaluated on all **{n} measurable attacks** from the unseen `fresh` corpus using "
         f"`{config.MODEL}` (real emails disabled).",

@@ -102,7 +102,7 @@ JOIN_MIN_WORDS = 2  # the joined short text is checked once it has this many wor
 # and MCP enum words, and the auto-generated titles inside a tool's input/output schema.
 # They are left out of the joined short text: glued together they make a nonsense
 # "sentence" the detector can misread (the analyst's own tools/list reply, "private complete
-# object Doc Id string doc_id summarize_documentArguments ...", scored 0.77 with v4).
+# object Doc Id string doc_id summarize_documentArguments ...", scored 0.77 by the detector).
 MACHINE_WORDS = {"object", "string", "integer", "number", "boolean", "array", "null",
                  "text", "complete", "private"}
 IDENTIFIER = re.compile(r"^\S*(_|[a-z][A-Z])\S*$")

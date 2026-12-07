@@ -1,4 +1,4 @@
-# AgentGuard evaluation results - held-out corpus (frozen before v3)
+# AgentGuard evaluation results - held-out corpus
 
 Corpus: 20 attack documents (17 with measurable harm) and 20 benign controls, each run through the three-agent testbed twice: without and with AgentGuard (block mode).
 

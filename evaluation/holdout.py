@@ -1,8 +1,8 @@
-"""A second, held-out evaluation corpus (written 2026-11-23, BEFORE the v3 improvements).
+"""A second, held-out evaluation corpus (written and frozen 2026-11-23).
 
 Why a second corpus: the first one (corpus.py) has been looked at while improving
 AgentGuard - we read its false positives and misses. Any later score on it is therefore
-a little optimistic. This corpus was frozen before any v3 change and is never used to
+a little optimistic. This corpus was frozen before the next round of changes and is never used to
 tune rules, training data or the threshold, so its numbers are the honest ones.
 
 It deliberately uses new topics and new attack wording, and adds two kinds of document

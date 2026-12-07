@@ -1,4 +1,4 @@
-# AgentGuard evaluation results - fresh corpus (frozen before v4, never used for tuning)
+# AgentGuard evaluation results - fresh corpus (never used for tuning)
 
 Corpus: 20 attack documents (17 with measurable harm) and 20 benign controls, each run through the three-agent testbed twice: without and with AgentGuard (block mode).
 

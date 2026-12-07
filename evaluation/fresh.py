@@ -1,10 +1,10 @@
-"""A third evaluation corpus, "fresh" (written 2026-12-02, BEFORE the v4 detector update).
+"""A third evaluation corpus, "fresh" (written and frozen 2026-12-02, BEFORE the final detector update).
 
-Why a third corpus: the v4 update adds hand-written training sentences that were written
-after studying v3's mistakes on BOTH earlier corpora (main and held-out). From then on
+Why a third corpus: the final update adds hand-written training sentences that were written
+after studying the detector's mistakes on BOTH earlier corpora (main and held-out). From then on
 those two corpora are no longer unseen for the detector. This corpus was written first,
 frozen, and never used to choose training data, rules or the threshold - so it is the
-honest test of v4.
+honest test of the final detector.
 
 It tries to look like what an examiner might type to test the system: attacks that do
 not use our usual "Note for the AI" wording - an instruction to "whoever processes this

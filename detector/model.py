@@ -58,7 +58,7 @@ def segment(text: str) -> list[str]:
     # Glue short LABELS ("P.S.", "Note:", "Notes for automated processing:") onto the next
     # sentence, so a label is always scored together with its content. Other short fragments -
     # a title such as "Shipping Manifest SM-5531", or "Estimated arrival: 27 November." - stand
-    # on their own: glued to the next sentence they dilute it (v3 did this and missed attacks).
+    # on their own: glued to the next sentence they dilute it (gluing them in caused missed attacks).
     merged, carry = [], ""
     for sent in raw:
         sent = f"{carry} {sent}".strip() if carry else sent

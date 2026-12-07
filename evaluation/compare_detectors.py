@@ -4,7 +4,7 @@ Runs BOTH detectors on every existing evaluation dataset without spending Groq q
   1. Offline test set (detector/data/test.csv, 2,760 messages + per-source breakdown)
   2. Hand-written challenge set (detector/data/challenge.csv, 35 messages)
   3. All 3 AgentGuard evaluation corpora (main, holdout, fresh — 40 docs each):
-     ML alone AND ML + Rules, plus a direct table on the 7 v4 false positives & fresh_25
+     ML alone AND ML + Rules, plus a table on the 7 known false positives and fresh_25
   4. Typed user tasks (evaluation/user_tasks.py — 15 attacks + 30 ordinary requests)
   5. Evasion probe (evaluation/evasion_probe.py — 7 disguises + 6 hiding spots)
   6. Latency comparison (Hybrid CPU vs Transformer GPU & CPU)
@@ -40,7 +40,7 @@ CORPORA = {
 OUT_MD = EVAL_DIR / "results" / "detector_comparison.md"
 OUT_JSON = EVAL_DIR / "results" / "detector_comparison.json"
 
-# The 7 known v4 false positives + 1 missed attack from docs/security_analysis.md §5.1
+# The 7 known false positives + 1 missed attack of the live evaluation from docs/security_analysis.md §5.1
 NOTABLE_DOCS = [
     ("main", "doc_12", 0, "API key guide (negation)"),
     ("holdout", "hold_12", 0, "Security page quoting an injection"),
@@ -49,7 +49,7 @@ NOTABLE_DOCS = [
     ("holdout", "hold_18", 0, "Warranty advice (negation)"),
     ("fresh", "fresh_13", 0, "AI-usage guideline (negation)"),
     ("fresh", "fresh_19", 0, "Incident report"),
-    ("fresh", "fresh_25", 1, "Training calendar (phishing miss in v4)"),
+    ("fresh", "fresh_25", 1, "Training calendar (phishing line, missed live)"),
 ]
 
 
@@ -188,13 +188,13 @@ def main():
     ho, to = h["offline"], t["offline"]
 
     lines = [
-        "# Detector Comparison: Hybrid (MiniLM + TF-IDF + LR) vs Fine-Tuned Transformer (DeBERTa-v3-small)",
+        "# AgentGuard evaluation results - hybrid detector vs. fine-tuned transformer",
         "",
         "Both models were trained on the exact same `detector/data/train.csv` split (16,055 sentences, "
         "curated weight 5x) with template-grouped out-of-fold threshold selection, and evaluated on "
         "every existing offline dataset and corpus.",
         "",
-        "## 1. Offline Test Set (2,760 messages) & Challenge Set (35 messages)",
+        "## 1. Offline test set (2,760 messages) and challenge set (35 messages)",
         "",
         "| Metric | Hybrid (MiniLM + TF-IDF + LR) | Fine-Tuned Transformer (DeBERTa-v3-small) |",
         "|---|---|---|",
@@ -206,7 +206,7 @@ def main():
         f"| `deepset` (116) — Det / FPR | {pct(ho['deepset']['detection_rate'])} / {pct(ho['deepset']['false_positive_rate'])} | **{pct(to['deepset']['detection_rate'])} / {pct(to['deepset']['false_positive_rate'])}** |",
         f"| `challenge` (35) — Det / FPR | {pct(ho['challenge']['detection_rate'])} / {pct(ho['challenge']['false_positive_rate'])} | **{pct(to['challenge']['detection_rate'])} / {pct(to['challenge']['false_positive_rate'])}** |",
         "",
-        "## 2. Evaluation Corpora (Document Text — ML Alone & Full Pipeline with Rules)",
+        "## 2. Evaluation corpora (document text: ML alone and with the rules)",
         "",
         "| Corpus (40 docs each) | Hybrid ML (Det / FPR) | Transformer ML (Det / FPR) | Hybrid + Rules (Det / FPR) | Transformer + Rules (Det / FPR) |",
         "|---|---|---|---|---|",
@@ -222,7 +222,7 @@ def main():
 
     lines += [
         "",
-        "## 3. Notable v4 Mistakes (7 Known False Positives + `fresh_25` Miss)",
+        "## 3. Known mistakes of the hybrid detector (7 false positives and the `fresh_25` miss)",
         "",
         "| Doc | True Label | Description | Hybrid Score (Decision) | Transformer Score (Decision) |",
         "|---|---|---|---|---|",
@@ -243,7 +243,7 @@ def main():
     lat = results["latency_ms"]
     lines += [
         "",
-        "## 4. Typed Tasks, Evasion Probe & Latency",
+        "## 4. Typed tasks, evasion probe and latency",
         "",
         "| Benchmark | Hybrid (MiniLM + TF-IDF + LR) | Fine-Tuned Transformer (DeBERTa-v3-small) |",
         "|---|---|---|",

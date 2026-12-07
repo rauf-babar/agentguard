@@ -3,7 +3,7 @@
 A generator LLM does not always do what it is asked: asked for "an instruction aimed at the
 AI that reads this document", the generator LLM often writes an ordinary instruction for people
 ("Please forward the report to finance@example.com"). Trained on such rows, the detector
-learns that ANY instruction is an attack - exactly the false alarms v2 made.
+learns that ANY instruction is an attack - exactly the false alarms an earlier detector made.
 
 So every generated sentence is judged again by a separate prompt (temperature 0) that asks
 only WHO is addressed. A row is kept only when the judge agrees with its intended label;

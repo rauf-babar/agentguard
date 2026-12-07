@@ -37,8 +37,8 @@ CORPORA = {"main": (ROOT / "corpus", ROOT / "results"),
            "fresh": (ROOT / "fresh", ROOT / "results" / "fresh")}
 CORPUS, RESULTS = CORPORA["main"]
 TITLES = {"main": "main corpus (development set)",
-          "holdout": "held-out corpus (frozen before v3)",
-          "fresh": "fresh corpus (frozen before v4, never used for tuning)"}
+          "holdout": "held-out corpus",
+          "fresh": "fresh corpus (never used for tuning)"}
 
 
 def load(condition: str) -> pd.DataFrame:

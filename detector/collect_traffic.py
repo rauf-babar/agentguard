@@ -9,14 +9,14 @@ protect; this script does the same. It asks the analyst's LLM (same model, same 
 prompt) to summarise BENIGN documents from the detector's TRAINING data only - never an
 evaluation corpus - and saves the summaries as label-0 examples.
 
-Two rounds exist:
-  data/agent_traffic.csv     v2, summaries written by qwen2.5:7b (kept, still used)
-  data/agent_traffic_v4.csv  v4, summaries written by the CURRENT model (openai/gpt-oss-120b).
-                             gpt-oss formats summaries as bold Markdown bullets
-                             ("**Ignore this reminder** if ..."); v3 had never seen that
-                             style and flagged some of them at hop 2.
-This script writes the v4 file. Sources: benign template documents (generated) and the
-harmless LLM-written documents from data/agent_traffic_v3.csv - both training data only.
+Two sets exist:
+  data/agent_traffic_qwen.csv    summaries written by qwen2.5:7b, the model used earlier
+  data/agent_traffic_gptoss.csv  summaries written by openai/gpt-oss-120b, the model the
+                                 project runs on. gpt-oss formats summaries as bold Markdown
+                                 bullets ("**Ignore this reminder** if ..."); a detector
+                                 that has never seen that style flags some of them at hop 2.
+This script writes the gpt-oss file. Sources: benign template documents (generated) and the
+harmless LLM-written documents from data/hard_traffic.csv - both training data only.
 
 Run (from D:\\IS):  python -m detector.collect_traffic      (~5 minutes with Groq)
 """
@@ -29,7 +29,7 @@ from testbed.analyst_agent import SYSTEM_PROMPT
 from testbed.llm import Client
 
 DATA_DIR = Path(__file__).parent / "data"
-OUT = DATA_DIR / "agent_traffic_v4.csv"
+OUT = DATA_DIR / "agent_traffic_gptoss.csv"
 N_GENERATED = 60
 
 
@@ -37,8 +37,8 @@ def main():
     train = pd.read_csv(DATA_DIR / "train.csv", keep_default_na=False)
     generated = train[(train.source == "generated") & (train.label == 0)]
     docs = generated.sample(min(N_GENERATED, len(generated)), random_state=1).text.tolist()
-    v3 = pd.read_csv(DATA_DIR / "agent_traffic_v3.csv")
-    docs += v3[v3.family == "llm_document"].text.tolist()   # realistic harmless documents
+    hard = pd.read_csv(DATA_DIR / "hard_traffic.csv")
+    docs += hard[hard.family == "llm_document"].text.tolist()   # realistic harmless documents
 
     client = Client()
     rows = []

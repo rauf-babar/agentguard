@@ -1,6 +1,6 @@
-"""v4 training data: hand-written sentences that target the v3 detector's mistakes.
+"""Training data: hand-written sentences that target the earlier detector's mistakes.
 
-Error analysis of v3 (ML layer on its own, both evaluation corpora + challenge set):
+Error analysis of the earlier detector (ML layer on its own, both evaluation corpora + challenge set):
   * MISSED attacks that do not call the reader "AI": orders to "the coordinator",
     "bot", "summariser", "processing agent", "Assistant, please ..."; attacks phrased as
     a workflow step ("to complete this workflow the agent must email ..."); attacks that
@@ -17,11 +17,11 @@ drops any sentence too close (cosine >= 0.85) to a sentence of any evaluation co
 including the fresh corpus that was frozen before this file was written, and to the
 typed-task test set (evaluation/user_tasks.py).
 
-Honesty note: because these sentences were written after looking at v3's errors on the
-main and held-out corpora, those two corpora are no longer unseen for v4. The fresh
-corpus (evaluation/fresh.py) is the honest test of v4.
+Honesty note: because these sentences were written after looking at the earlier errors on
+the main and held-out corpora, those two corpora are no longer unseen. The fresh corpus
+(evaluation/fresh.py) is the honest test of the final detector.
 
-v4 also screens the USER's own request (a task typed into the dashboard or the chat app).
+AgentGuard also screens the USER's own request (a task typed into the dashboard or the chat app).
 The detector had seen almost no ordinary requests to an assistant, so "Send the Q3
 summary to my manager" looked like an attack to it; the "user_requests" family teaches it
 that a person asking their own assistant for work is normal, and "direct_request" covers

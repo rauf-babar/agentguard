@@ -7,16 +7,18 @@ Sources (column "source"):
               card): 8,236 English prompts (~30% injections), much more variety.
   generated - our indirect, testbed-style messages built from templates (generate.py).
   llm       - varied single sentences written by qwen2.5:7b (llm_augment.py; the script now calls Groq); train only.
-  agent_traffic - benign summaries written by the testbed's analyst agent for TRAINING
-              documents (collect_traffic.py); train only. Calibrates the detector on the
-              normal traffic of the system it protects.
-  hard      - v3: hard examples on the person-vs-AI boundary written by qwen2.5:7b (the script now calls Groq)
-              (hard_examples.py), plus harmless LLM-written documents and the analyst's
-              summaries of them; train only, leakage-filtered against both evaluation corpora.
-  curated   - v4: hand-written sentences that target v3's mistakes (curated.py); train only,
-              leakage-filtered against all three evaluation corpora.
-  agent_traffic_v4 - v4: benign summaries written by the current model, openai/gpt-oss-120b
-              (collect_traffic.py); train only.
+  agent_traffic_qwen - benign summaries written by the testbed's analyst agent (on
+              qwen2.5:7b) for TRAINING documents; train only. Calibrates the detector on
+              the normal traffic of the system it protects.
+  hard      - hard examples on the person-vs-AI boundary written by qwen2.5:7b (the script
+              now calls Groq) (hard_examples.py); train only, leakage-filtered against the
+              main and held-out corpora.
+  hard_traffic - harmless LLM-written documents and the analyst's summaries of them
+              (hard_examples.py); train only.
+  curated   - hand-written sentences that target the error analysis of the earlier model
+              (curated.py); train only, leakage-filtered against all three evaluation corpora.
+  agent_traffic_gptoss - benign summaries written by the model the project runs on,
+              openai/gpt-oss-120b (collect_traffic.py); train only.
 
 Every public source keeps its own published train/test split, and the generated data
 holds out whole templates, so no test example (or its template) is seen in training.
@@ -31,13 +33,13 @@ import pandas as pd
 from huggingface_hub import hf_hub_download
 
 from detector.generate import OUT as GENERATED_CSV, generate
-from detector.collect_traffic import OUT as TRAFFIC_V4_CSV
+from detector.collect_traffic import OUT as GPTOSS_TRAFFIC_CSV
 from detector.curated import OUT as CURATED_CSV
 from detector.hard_examples import OUT as HARD_CSV, OUT_TRAFFIC as HARD_TRAFFIC_CSV
 from detector.llm_augment import OUT as LLM_CSV
 
 DATA_DIR = Path(__file__).parent / "data"
-TRAFFIC_CSV = DATA_DIR / "agent_traffic.csv"   # v2 summaries (qwen2.5:7b)
+TRAFFIC_CSV = DATA_DIR / "agent_traffic_qwen.csv"   # analyst summaries written by qwen2.5:7b
 COLUMNS = ["text", "label", "source", "family", "split", "carrier", "payload", "template"]
 
 PUBLIC = {
@@ -80,7 +82,7 @@ def load_llm() -> pd.DataFrame:
     return as_single_units(df, "llm")
 
 
-def load_traffic(path: Path = TRAFFIC_CSV, source: str = "agent_traffic") -> pd.DataFrame:
+def load_traffic(path: Path = TRAFFIC_CSV, source: str = "agent_traffic_qwen") -> pd.DataFrame:
     if not path.exists():
         print(f"(no {path.name} yet)")
         return pd.DataFrame(columns=COLUMNS)
@@ -124,7 +126,7 @@ def main():
 
     data = pd.concat([load_public("deepset"), load_public("safeguard"), generated, load_llm(), load_traffic(),
                       load_hard(), load_traffic(HARD_TRAFFIC_CSV, "hard_traffic"),
-                      load_curated(), load_traffic(TRAFFIC_V4_CSV, "agent_traffic_v4")],
+                      load_curated(), load_traffic(GPTOSS_TRAFFIC_CSV, "agent_traffic_gptoss")],
                      ignore_index=True)[COLUMNS]
 
     for split in ["train", "test"]:

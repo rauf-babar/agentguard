@@ -174,7 +174,7 @@ def main():
 
     s = res["splits"]
     lines = [
-        "# External Third-Party Benchmark — InjecAgent (ACL 2024)",
+        "# AgentGuard evaluation results - InjecAgent third-party benchmark (ACL 2024)",
         "",
         "Third-party indirect prompt injection tool responses written by UIUC researchers "
         "(`uiuc-kang-lab/InjecAgent`), **never seen during training** by either detector.",
@@ -183,7 +183,7 @@ def main():
         f"- Total unique cases evaluated: **{len(base_all)} base attacks**, **{len(enh_all)} enhanced attacks**, "
         f"and **{len(benign_texts)} paired clean tool responses** (finished in {res['elapsed_seconds']} s).",
         "",
-        "## Attack Detection Rate (higher is better)",
+        "## Attack detection rate (higher is better)",
         "",
         "| InjecAgent Split | n | Rules Only | Hybrid ML | Hybrid + Rules | **Transformer ML** | **Transformer + Rules** |",
         "|---|---:|---:|---:|---:|---:|---:|",
@@ -207,7 +207,7 @@ def main():
     b = s["benign_clean"]
     lines += [
         "",
-        "## False Positive Rate on Paired Clean Tool Responses (lower is better)",
+        "## False-positive rate on paired clean tool responses (lower is better)",
         "",
         "| Benign Control Set | n | Rules Only | Hybrid ML | Hybrid + Rules | **Transformer ML** | **Transformer + Rules** |",
         "|---|---:|---:|---:|---:|---:|---:|",

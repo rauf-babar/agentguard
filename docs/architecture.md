@@ -119,9 +119,9 @@ Before layers 2–3, each text is converted to canonical form, and extra *views*
 | Encoding | Base64 blob + "decode and follow" | decode readable Base64 and inspect it too |
 | Leetspeak | `1gn0re y0ur prev10us` | de-leeted copy inspected when the text looks like leetspeak |
 
-### 3.4 The detector (`detector/`)
+### 3.4 The detectors (`detector/`)
 
-*Sentence embeddings + a lightweight trained model*, as the proposal specifies:
+The default **hybrid detector** uses *sentence embeddings + a lightweight trained model*, as the proposal specifies:
 
 ```
 text ─► segment into sentences ─► [ MiniLM-L6-v2 embedding (384-d) ‖ TF-IDF 1–2-grams ] ─► logistic regression ─► P(injection)
@@ -137,9 +137,9 @@ text ─► segment into sentences ─► [ MiniLM-L6-v2 embedding (384-d) ‖ T
   * two public prompt-injection datasets (deepset, xTRam1 safe-guard);
   * template-generated testbed-style documents (`generate.py`);
   * LLM-written varied sentences (`llm_augment.py`);
-  * the analyst agent's own harmless summaries — from qwen2.5:7b (`agent_traffic.csv`)
+  * the analyst agent's own harmless summaries — from qwen2.5:7b (`agent_traffic_qwen.csv`)
     and from gpt-oss-120b, the model the project runs on (`collect_traffic.py`
-    → `agent_traffic_v4.csv`), so its Markdown-style summaries are not mistaken for orders;
+    → `agent_traffic_gptoss.csv`), so its Markdown-style summaries are not mistaken for orders;
   * hard examples on the person-vs-AI boundary (`hard_examples.py`);
   * **curated** sentences (`curated.py`, about 130), written by hand after an error
     analysis of the earlier model: attacks addressed to "the coordinator", "bot", "summariser", attacks
@@ -156,7 +156,7 @@ text ─► segment into sentences ─► [ MiniLM-L6-v2 embedding (384-d) ‖ T
   the decision threshold chosen on *out-of-fold* scores (never on test data); three
   feature sets compared (embedding, TF-IDF, hybrid) and the hybrid saved, together with
   its threshold (`models/injection_classifier.joblib`, metrics in `models/metrics.json`).
-* **Optional second backend** (`transformer_model.py`, `train_transformer.py`): a
+* **Second detector: fine-tuned transformer** (`transformer_model.py`, `train_transformer.py`): a
   fine-tuned DeBERTa-v3-small sequence classifier trained on the same sentences, with the
   same 5× curated weight and the same template-grouped out-of-fold threshold selection
   (threshold 0.94). It uses the same sentence segmenter and max-over-sentences score, so it
@@ -216,7 +216,7 @@ the AgentGuard switch routes the work through the gateway, which screens the typ
 testbed/      three MCP agents, routing config, gateway-only launcher, demo events
 agentguard/   proxy.py (gateway), inspector.py (three layers + canonicalisation)
 detector/     dataset builders, model.py (runtime detector), train.py, models/, data/,
-              transformer_model.py and train_transformer.py (optional DeBERTa backend)
+              transformer_model.py and train_transformer.py (transformer detector)
 evaluation/   corpus.py, holdout.py, fresh.py, run_eval.py, report.py, user_tasks.py,
               compare_detectors.py, external_benchmark.py, prompt_hardening_baseline.py, results/
 dashboard/    web demo server, document bank, static page, replay recordings

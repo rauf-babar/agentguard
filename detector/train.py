@@ -42,7 +42,7 @@ from detector.model import EMBEDDER_NAME, MODEL_PATH, Embedder, segment
 
 DATA_DIR = Path(__file__).parent / "data"
 FOLDS = GroupKFold(n_splits=5)
-# v4: hand-written, hand-checked sentences (curated.py) count this many times more than one
+# Hand-written, hand-checked sentences (curated.py) count this many times more than one
 # bulk example: their labels are certain, while generated and LLM-written labels are noisy.
 CURATED_WEIGHT = 5.0
 

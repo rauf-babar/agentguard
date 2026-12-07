@@ -1,4 +1,4 @@
-"""Fine-tuned lightweight Transformer detector (parallel backend to MiniLM + TF-IDF + LR).
+"""Fine-tuned lightweight transformer detector (alternative to the hybrid MiniLM + TF-IDF + LR detector).
 
 Uses a fine-tuned DeBERTa-v3-small sequence classifier over the exact same sentence
 segmenter as the hybrid detector, exposing the identical interface:
